@@ -269,9 +269,10 @@ function vEnd(){
   if(modal==='res')h+='<div class="modal"><div><p><b>Reprendre la partie ?</b></p><p>Le décompte saisi sera effacé.</p><div class="acts"><button data-a="nores">Annuler</button><button data-a="yesres">Reprendre</button></div></div></div>';
   return h;}
 
+function foot(){return '<button class="link" data-a="asknew" style="align-self:center">Nouvelle partie</button>'+(modal==='new'?'<div class="modal"><div><p><b>Recommencer à zéro ?</b></p><p>Le Plan et la partie en cours seront effacés.</p><div class="acts"><button data-a="nonew">Annuler</button><button data-a="yesnew">Tout effacer</button></div></div></div>':'');}
 function render(){
   S.walls=Array.from(walls);S.els=els;try{localStorage.setItem('dc-app',JSON.stringify(S));}catch(x){}
-  app.innerHTML=S.ph==='build'?vBuild():S.ph==='map'?vMap():S.ph==='test'?vTest():S.ph==='curtain'?vCurtain():vEnd();
+  app.innerHTML=(S.ph==='build'?vBuild():S.ph==='map'?vMap():S.ph==='test'?vTest():S.ph==='curtain'?vCurtain():vEnd())+foot();
   var b=document.getElementById('hold');
   if(b){var go=function(){clearTimeout(tm);};
     b.onpointerdown=function(){tm=setTimeout(function(){S.ph='map';sel=null;render();},1800);};
@@ -301,6 +302,9 @@ app.addEventListener('click',function(ev){
     S.ph='curtain';tk=null;throws=[];}
   else if(a==='canceltest'){S.ph='curtain';tk=null;throws=[];}
   else if(a==='curtain')S.ph='curtain';
+  else if(a==='asknew')modal='new';
+  else if(a==='nonew')modal='';
+  else if(a==='yesnew'){S={ph:'build',walls:[],els:{},pos:null,seen:{},hp:{},tr:{},ch:{},ex:0,coll:[],act:0,ro:0,calc:0,me:0,first:0};walls=new Set();els=S.els;tool='wall';sel=null;modal='';tk=null;throws=[];arm='';}
   else if(a==='askexit')modal='exit';
   else if(a==='noexit'||a==='nome')modal='';
   else if(a==='yesexit'){S.ex=S.me?2:1;if(!S.first)S.first='opp';modal='';S.ro=1;S.ph='end';}
