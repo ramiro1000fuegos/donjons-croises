@@ -78,7 +78,7 @@ var Q={mon:3,pie:3,cof:3,sor:1,dep:1};
 var NM={mon:'Monstre',pie:'Piège',cof:'Coffre',sor:'Sortie',dep:'Départ'};
 var TL=['wall','mon','pie','cof','sor','dep'];
 var SU=['♠','♥','♦','♣'],RK=['A','2','3','4','5'];
-var SP={'A♠':'Exterminateur','2♥':'Cartographe','3♣':'Éclaireur','4♦':'Seconde chance'};
+var SP={'A♠':'Éclaireur','2♥':'Cartographe','3♣':'Exterminateur','4♦':'Seconde chance'};
 var S={ph:'build',walls:[],els:{},pos:null,seen:{},hp:{},tr:{},ch:{},ex:0,coll:[],act:0,ro:0,calc:0,me:0,first:0};
 var walls=new Set(),els=S.els,tool='wall',arm='',sel=null,modal='',tk=null,throws=[],nd=2,tm=null,app=document.getElementById('app');
 var EDGES=[];
@@ -194,7 +194,7 @@ function board(map){
 
 function vBuild(){
   var st=status(),k,h='<header><h1>Construire mon donjon</h1><div><button class="link" data-a="gen">'+(arm==='g'?'Remplacer ?':'Proposer un donjon')+'</button><button class="link" data-a="reset">'+(arm==='r'?'Confirmer':'Tout effacer')+'</button></div></header>'+board(0);
-  h+='<p class="hint">'+(tool==='wall'?'Touchez un bord pour poser ou retirer un mur. Les bords grisés sont bloqués : ils isoleraient des cases. Toucher un élément le retire et sélectionne son type.':'Touchez une case pour poser : '+NM[tool]+'. Toucher un élément le retire et sélectionne son type, toucher un mur le retire ; faites glisser un élément pour le déplacer.')+'</p>';
+  h+='<p class="hint">'+(tool==='wall'?'Touchez un bord pour poser ou retirer un mur. Les bords grisés sont bloqués : ils isoleraient des cases. Toucher un élément le sélectionne ; le toucher à nouveau le retire.':'Touchez une case pour poser : '+NM[tool]+'. Toucher un élément ou un mur le sélectionne ; le toucher à nouveau le retire. Faites glisser un élément pour le déplacer.')+'</p>';
   var dd=st.f===null?'Double danger : posez le Départ':st.f.length?'Double danger : '+st.f.map(function(k){return NM[els[k]]+' '+coord(k);}).join(', '):'Double danger ✓';
   h+='<div class="chips"><span class="chip '+(st.rem?'':'ok')+'">'+(st.rem?'Éléments : '+st.rem+' à poser':'Éléments ✓')+'</span><span class="chip '+(st.wOk?'ok':'')+'">Murs '+walls.size+'/20'+(walls.size<17?' (17 minimum)':'')+'</span><span class="chip '+(st.f===null?'':st.f.length?'bad':'ok')+'">'+dd+'</span></div><div class="pal">';
   TL.forEach(function(t){var left=Q[t]-count(t);
@@ -246,7 +246,7 @@ function score(T){
     if(r==='3')L.push({l:tag(x)+' Trois points',p:3});});
   if(n4.length)L.push({l:n4.map(tag).join(' ')+' Carrés',p:n4.length*n4.length});
   if(n5.length)L.push({l:n5.map(tag).join(' ')+' Cinq au couple',p:Math.floor(n5.length/2)*5});
-  T.forEach(function(x){if(!SP[x]||x==='4♦')return;var ok=x==='A♠'?(a.mon===3&&a.pie===3):x==='2♥'?a.known:S.ex===1;L.push({l:tag(x)+' '+SP[x],p:ok?3:0});});
+  T.forEach(function(x){if(!SP[x]||x==='4♦')return;var ok=x==='A♠'?S.ex===1:x==='2♥'?a.known:(a.mon===3&&a.pie===3);L.push({l:tag(x)+' '+SP[x],p:ok?3:0});});
   var sum=0;L.forEach(function(l){sum+=l.p;});return {lines:L,sum:sum};}
 function best(){
   var must=(S.act&&S.coll.indexOf('4♦')>-1)?'4♦':null,k=Math.min(4,S.coll.length),top=-1,set=[];
@@ -283,9 +283,9 @@ app.addEventListener('click',function(ev){
   var t=ev.target.closest('[data-a]');if(!t)return;
   var a=t.dataset.a,v=t.dataset.v,k;
   if(a==='tool')tool=v;
-  else if(a==='edge'){tool='wall';if(walls.has(v))walls.delete(v);else if(walls.size<20&&!forbidden(v))walls.add(v);}
+  else if(a==='edge'){if(tool!=='wall')tool='wall';else if(walls.has(v))walls.delete(v);else if(walls.size<20&&!forbidden(v))walls.add(v);}
   else if(a==='cell'){
-    if(S.ph==='build'){if(els[v]){tool=els[v];delete els[v];}else if(tool!=='wall'&&count(tool)<Q[tool])els[v]=tool;}
+    if(S.ph==='build'){if(els[v]){if(els[v]===tool)delete els[v];else tool=els[v];}else if(tool!=='wall'&&count(tool)<Q[tool])els[v]=tool;}
     else if(S.ph==='map')sel=v;}
   else if(a==='gen'){var has=walls.size||Object.keys(els).length;if(has&&arm!=='g'){arm='g';setTimeout(function(){arm='';render();},3000);}else{arm='';propose();tool='wall';}}
   else if(a==='reset'){if(arm==='r'){arm='';walls=new Set();S.els=els={};}else{arm='r';setTimeout(function(){arm='';render();},3000);}}
