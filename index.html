@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Donjons croisés — Compagnon de partie</title>
+<meta name="claude:search" content="Compagnon de partie pour le jeu de cartes Donjons croisés. On construit son donjon sur une grille de 6 par 6 (ou on en propose un légal), puis on suit l’exploration de son adversaire : position, cases découvertes, Monstres, Pièges, Coffres. Un écran de test public lance les dés, un rideau protège le plan, et le décompte final propose la meilleure combinaison de Trésors. L’application vérifie que les déplacements et les guets sont possibles et que la sortie est autorisée. Les éléments du plan se déplacent par glissé-déposé.">
+<style>
+:root{--bg:#e7ebee;--ink:#1b2733;--tile:#fbfcfd;--grid:#b4bfc8;--accent:#1f6f78;--ai:#fff;--muted:#5a6a78;--bad:#b3261e;--good:#2a7a4b;--vis:#bfe0e3;--gue:#e2eff0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#141b24;--ink:#e8eef3;--tile:#1f2a37;--grid:#33414f;--accent:#6cc3cc;--ai:#0f1a22;--muted:#9bb0c0;--bad:#ff8a80;--good:#7bd99b;--vis:#24424a;--gue:#1b2e36;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141b24;--ink:#e8eef3;--tile:#1f2a37;--grid:#33414f;--accent:#6cc3cc;--ai:#0f1a22;--muted:#9bb0c0;--bad:#ff8a80;--good:#7bd99b;--vis:#24424a;--gue:#1b2e36;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:34rem;margin:0 auto;padding:.75rem 1rem 1.25rem;display:flex;flex-direction:column;gap:.7rem}
+header{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+header div{display:flex;gap:.2rem;flex-wrap:wrap;justify-content:flex-end}
+h1{margin:0;font-size:1.1rem;font-weight:600;color:var(--muted)}
+h2{margin:.3rem 0 .4rem;font-size:1rem}
+button{font:inherit;color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.link{border:0;background:none;color:var(--muted);text-decoration:underline;padding:.4rem}
+.big{width:100%;padding:1rem;border:0;border-radius:1rem;background:var(--accent);color:var(--ai);font-weight:700;font-size:1.2rem}
+.big:disabled{opacity:.4}
+.sec{border:2px solid var(--grid);background:var(--tile);border-radius:.8rem;padding:.5rem .9rem}
+svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.cell{fill:var(--tile);stroke:var(--grid);stroke-width:1.5}.cell.v{fill:var(--vis)}.cell.g{fill:var(--vis)}
+.lab{fill:var(--ink);font:700 26px system-ui,sans-serif;text-anchor:middle}
+.sym{fill:none;stroke:var(--ink);stroke-width:4;stroke-linejoin:round}.solid{fill:var(--ink)}
+.wall{stroke:var(--ink);stroke-width:10;stroke-linecap:round}
+.ghost{stroke:var(--accent);stroke-width:4;stroke-dasharray:6 8;stroke-linecap:round;opacity:.75}
+.no{stroke:var(--muted);stroke-width:3;stroke-dasharray:2 7;stroke-linecap:round;opacity:.35}
+.ring{fill:none;stroke:var(--bad);stroke-width:5}.sel{fill:none;stroke:var(--accent);stroke-width:6}
+.border{fill:none;stroke:var(--ink);stroke-width:10}.hit{fill:transparent;cursor:pointer}
+.bar{stroke:var(--good);stroke-width:7;stroke-linecap:round}.bar.f{stroke:var(--bad)}
+.hp{fill:var(--ink);font:700 24px Georgia,serif}
+.me{fill:var(--accent);stroke:var(--ink);stroke-width:3}
+.gh{position:fixed;width:60px;height:60px;pointer-events:none;background:var(--tile);border:2px solid var(--accent);border-radius:.8rem;z-index:9;opacity:.92}.gh svg{width:100%;height:100%;display:block}
+.hint{margin:0;color:var(--muted);font-size:.95rem}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.chip{padding:.3rem .7rem;border-radius:999px;border:2px solid var(--grid);font-size:.9rem}
+.chip.ok{border-color:var(--good);color:var(--good)}.chip.bad{border-color:var(--bad);color:var(--bad)}
+.pal{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+.pal button,.seg button,.cards button,.nums button{border:2px solid var(--grid);border-radius:.8rem;background:var(--tile)}
+.pal button{display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:.4rem .2rem;min-height:4.4rem}
+.pal svg{width:2rem;height:2rem}.pal span{font-size:.8rem;color:var(--muted)}
+[aria-pressed="true"]{border-color:var(--accent)!important;box-shadow:0 0 0 2px var(--accent)}
+.seg,.nums{display:flex;gap:.4rem;margin-bottom:.6rem}.seg button,.nums button{flex:1;min-height:2.8rem}
+.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem;margin-bottom:.6rem}
+.cards button{min-height:2.7rem;font:700 1rem Georgia,serif}.cards button:disabled{opacity:.4}
+.r{color:var(--bad)}
+.acts{display:flex;flex-wrap:wrap;gap:.5rem}.acts button{flex:1 1 40%;padding:.7rem;border:2px solid var(--accent);border-radius:.8rem;background:var(--tile);font-weight:600}
+.th{border:3px solid var(--accent);border-radius:1rem;background:var(--tile);padding:.7rem;text-align:center;animation:pop .2s ease-out}
+.th.old{border-color:var(--grid);color:var(--muted);text-decoration:line-through}
+.dice{display:flex;gap:.5rem;justify-content:center;margin:.4rem 0}
+.dice i{font:700 2rem Georgia,serif;font-style:normal;width:3.2rem;height:3.2rem;display:grid;place-items:center;border:2px solid currentColor;border-radius:.7rem}
+.th strong{font:700 2.4rem Georgia,serif}
+.sep{text-align:center;color:var(--muted);font-size:.85rem;border-top:2px dashed var(--grid);padding-top:.4rem}
+.verdict{text-align:center;font:700 1.6rem Georgia,serif}
+ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:.8rem;padding:.4rem 0;border-bottom:1px solid var(--grid)}
+li.z{color:var(--muted)}
+.tot{display:flex;justify-content:space-between;align-items:baseline;padding:.6rem 1rem;border-radius:.8rem;background:var(--accent);color:var(--ai);margin-top:.6rem}.tot strong{font:700 2.2rem Georgia,serif}
+.curtain{min-height:80vh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1.2rem;text-align:center}
+.curtain button{padding:1.2rem 1.5rem;border:3px solid var(--accent);border-radius:1rem;background:var(--tile);font-weight:700;touch-action:none;user-select:none}
+.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:1rem}
+.modal div{background:var(--tile);border-radius:1rem;padding:1.2rem;max-width:22rem}
+@keyframes pop{from{transform:scale(.9);opacity:.3}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion: reduce){.th{animation:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+(function(){
+var N=6,SZ=90,O=40,W=O+N*SZ,R='ABCDEF',FACES=[1,2,2,3,3,4];
+var Q={mon:3,pie:3,cof:3,sor:1,dep:1};
+var NM={mon:'Monstre',pie:'Piège',cof:'Coffre',sor:'Sortie',dep:'Départ'};
+var TL=['wall','mon','pie','cof','sor','dep'];
+var SU=['♠','♥','♦','♣'],RK=['A','2','3','4','5'];
+var SP={'A♠':'Exterminateur','2♥':'Cartographe','3♣':'Éclaireur','4♦':'Seconde chance'};
+var S={ph:'build',walls:[],els:{},pos:null,seen:{},hp:{},tr:{},ch:{},ex:0,coll:[],act:0,ro:0,calc:0,me:0,first:0};
+var walls=new Set(),els=S.els,tool='wall',arm='',sel=null,modal='',tk=null,throws=[],nd=2,tm=null,app=document.getElementById('app');
+var EDGES=[];
+for(var r=0;r<N;r++)for(var c=0;c<N;c++){if(r<N-1)EDGES.push('h,'+r+','+c);if(c<N-1)EDGES.push('v,'+r+','+c);}
+var STAR=(function(){var p=[];for(var i=0;i<10;i++){var a=-Math.PI/2+i*Math.PI/5,k=i%2?9:21;p.push((k*Math.cos(a)).toFixed(1)+','+(k*Math.sin(a)).toFixed(1));}return p.join(' ');})();
+function sym(t){
+  if(t==='mon')return '<rect class="sym" x="-17" y="-17" width="34" height="34" rx="2"/>';
+  if(t==='pie')return '<polygon class="sym" points="-20,-16 20,-16 0,19"/>';
+  if(t==='cof')return '<path class="sym" transform="translate(0,-2)" d="M-17,19 V0 A17,17 0 0 1 17,0 V19 Z"/>';
+  if(t==='sor')return '<polygon class="solid" points="'+STAR+'"/>';
+  if(t==='dep')return '<circle class="solid" r="18"/><circle cx="9" cy="-6" r="15" style="fill:var(--tile)"/>';
+  return '<line class="wall" x1="-19" y1="0" x2="19" y2="0"/>';
+}
+function nbrs(r,c){var a=[];
+  if(r>0)a.push([r-1,c,'h,'+(r-1)+','+c]);if(r<N-1)a.push([r+1,c,'h,'+r+','+c]);
+  if(c>0)a.push([r,c-1,'v,'+r+','+(c-1)]);if(c<N-1)a.push([r,c+1,'v,'+r+','+c]);return a;}
+function connected(ws){var seen={'0,0':1},q=[[0,0]],n=1;
+  while(q.length){var p=q.pop();nbrs(p[0],p[1]).forEach(function(x){var k=x[0]+','+x[1];if(!ws.has(x[2])&&!seen[k]){seen[k]=1;n++;q.push([x[0],x[1]]);}});}
+  return n===N*N;}
+function forbidden(e){var s=new Set(walls);s.add(e);return !connected(s);}
+function count(t){var n=0;for(var k in els)if(els[k]===t)n++;return n;}
+function where(t){for(var k in els)if(els[k]===t){var p=k.split(',');return [+p[0],+p[1]];}return null;}
+function coord(k){var p=k.split(',');return R[+p[0]]+(+p[1]+1);}
+function geom(e){var p=e.split(','),r=+p[1],c=+p[2];
+  return p[0]==='h'?{x1:O+c*SZ,y1:O+(r+1)*SZ,x2:O+(c+1)*SZ,y2:O+(r+1)*SZ}:{x1:O+(c+1)*SZ,y1:O+r*SZ,x2:O+(c+1)*SZ,y2:O+(r+1)*SZ};}
+function failing(){
+  var d=where('dep');if(!d)return null;
+  var seen={},ok={},q=[[d[0],d[1],0,0]];seen[d[0]+','+d[1]+',0,0']=1;ok[d[0]+','+d[1]]=1;
+  while(q.length){var s=q.shift();
+    nbrs(s[0],s[1]).forEach(function(x){
+      if(walls.has(x[2]))return;
+      var t=els[x[0]+','+x[1]],m=s[2]+(t==='mon'?1:0),p=s[3]+(t==='pie'?1:0);
+      if(m>1||p>1)return;
+      var k=x[0]+','+x[1]+','+m+','+p;if(seen[k])return;
+      seen[k]=1;ok[x[0]+','+x[1]]=1;q.push([x[0],x[1],m,p]);});}
+  var bad=[];for(var k in els)if((els[k]==='sor'||els[k]==='cof')&&!ok[k])bad.push(k);
+  return bad;}
+function rnd(n){return Math.floor(Math.random()*n);}
+function shuffle(a){return a.slice().sort(function(){return Math.random()-.5;});}
+function guarded(){
+  var d=where('dep');if(!d)return 0;
+  var dist={},ch=true,k,n=0;dist[d[0]+','+d[1]]=0;
+  while(ch){ch=false;for(k in dist){var p=k.split(',');
+    nbrs(+p[0],+p[1]).forEach(function(x){if(walls.has(x[2]))return;var nk=x[0]+','+x[1],t=els[nk],c=dist[k]+((t==='mon'||t==='pie')?1:0);
+      if(dist[nk]===undefined||c<dist[nk]){dist[nk]=c;ch=true;}});}}
+  for(k in els)if((els[k]==='sor'||els[k]==='cof')&&dist[k]>=1)n++;
+  return n;}
+function propose(need){need=need===undefined?3:need;
+  var types=['dep','sor','cof','cof','cof','mon','mon','mon','pie','pie','pie'],all=[];
+  for(var r=0;r<N;r++)for(var c=0;c<N;c++)all.push(r+','+c);
+  for(var a=0;a<200;a++){
+    walls=new Set();var W2=17+rnd(4),pool=shuffle(EDGES);
+    for(var i=0;i<pool.length&&walls.size<W2;i++)if(!forbidden(pool[i]))walls.add(pool[i]);
+    if(walls.size<17)continue;
+    for(var t=0;t<300;t++){
+      var cells=shuffle(all);S.els=els={};
+      types.forEach(function(ty,j){els[cells[j]]=ty;});
+      var d=cells[0].split(','),s=cells[1].split(',');
+      if(Math.abs(d[0]-s[0])+Math.abs(d[1]-s[1])<4)continue;
+      var f=failing();if(f&&!f.length&&guarded()>=need)return;}}
+  walls=new Set();S.els=els={};if(need>0)propose(need-1);}
+function status(){
+  var rem=0,k;for(k in Q)rem+=Q[k]-count(k);
+  var wOk=walls.size>=17&&walls.size<=20,f=failing();
+  return {rem:rem,wOk:wOk,f:f,valid:!rem&&wOk&&!!f&&!f.length};}
+function resolved(k){var t=els[k];return t==='mon'?S.hp[k]===0:t==='pie'?!!S.tr[k]:t==='cof'?!!S.ch[k]:false;}
+function hpOf(k){return S.hp[k]===undefined?6:S.hp[k];}
+function tally(){var m=0,p=0,c=0,k;for(k in els){if(els[k]==='mon'&&S.hp[k]===0)m++;if(els[k]==='pie'&&S.tr[k]==='d')p++;if(els[k]==='cof'&&S.ch[k])c++;}return {m:m,p:p,c:c};}
+function known(k){return !!S.seen[k];}
+function empty(k){var t=els[k];return !t||t==='dep'||resolved(k);}
+function moves(from){
+  var res={},p=from.split(',').map(Number),sn={},q=[[p[0],p[1],0]];sn[from]=1;
+  nbrs(p[0],p[1]).forEach(function(x){if(!walls.has(x[2]))res[x[0]+','+x[1]]={r:1};});
+  while(q.length){var s=q.shift();if(s[2]>=3)continue;
+    nbrs(s[0],s[1]).forEach(function(x){var k=x[0]+','+x[1];if(walls.has(x[2])||sn[k])return;sn[k]=1;
+      
+      if(empty(k))q.push([x[0],x[1],s[2]+1]);});}
+  var q2=[from],s2={};s2[from]=1;
+  while(q2.length){var cp=q2.shift().split(',').map(Number);
+    nbrs(cp[0],cp[1]).forEach(function(x){var k=x[0]+','+x[1];if(walls.has(x[2])||s2[k]||!known(k))return;s2[k]=1;(res[k]=res[k]||{}).b=1;if(empty(k))q2.push(k);});}
+  delete res[from];return res;}
+function canPeek(from,k){var p=from.split(','),ok=false;nbrs(+p[0],+p[1]).forEach(function(x){if(x[0]+','+x[1]===k&&!walls.has(x[2]))ok=true;});return ok&&!known(k);}
+function eligible(){var t=tally(),ok=t.c>=3||t.m>=3||(t.c>=2&&t.m>=2);return {ok:ok,msg:'il faut 3 Coffres ouverts, ou 3 Monstres vaincus, ou 2 Coffres et 2 Monstres (actuellement '+t.c+' Coffre(s) et '+t.m+' Monstre(s)).'};}
+function sheetBtns(e){
+  var h='',m=S.pos!==sel?moves(S.pos)[sel]:null,pk=S.pos!==sel&&canPeek(S.pos,sel);
+  if(m){var n=[];if(m.r)n.push('Ramper');if(m.b)n.push('Reculer');h+='<button data-a="here">Explorateur ici<br><small>'+n.join(' ou ')+'</small></button>';}
+  if(pk)h+='<button data-a="peek">Case guettée<br><small>Guetter</small></button>';
+  if(S.pos!==sel&&!m&&!pk)h+='<p class="hint" style="flex:1 0 100%">Inaccessible depuis la position actuelle : mur, objet sur le chemin ou trop loin. Foncer se fait case par case.</p>';
+  if(e==='sor'&&S.pos===sel){var c=eligible();h+=c.ok?'<button data-a="askexit">Sortir ?</button>':'<p class="hint" style="flex:1 0 100%">Sortie impossible : '+c.msg+'</p>';}
+  return h;}
+
+function board(map){
+  var st=status(),bad=map?[]:(st.f||[]),h='<svg viewBox="0 0 '+W+' '+W+'"'+(map?'':' style="touch-action:none"')+' role="img" aria-label="Plan du donjon">',i,k,p;
+  for(i=0;i<N;i++){h+='<text class="lab" x="'+(O/2)+'" y="'+(O+i*SZ+SZ/2+9)+'">'+R[i]+'</text><text class="lab" x="'+(O+i*SZ+SZ/2)+'" y="'+(O/2+9)+'">'+(i+1)+'</text>';}
+  for(var r=0;r<N;r++)for(var c=0;c<N;c++){k=r+','+c;
+    h+='<rect class="cell'+(map&&S.seen[k]==='v'?' v':map&&S.seen[k]==='g'?' g':'')+'" data-a="cell" data-v="'+k+'" x="'+(O+c*SZ)+'" y="'+(O+r*SZ)+'" width="'+SZ+'" height="'+SZ+'"/>';}
+  for(k in els){p=k.split(',');var cx=O+p[1]*SZ+SZ/2,cy=O+p[0]*SZ+SZ/2;
+    h+='<g transform="translate('+cx+','+cy+') scale(1.2)" pointer-events="none">'+sym(els[k])+'</g>';
+    if(map&&resolved(k))h+='<line class="bar'+(S.tr[k]==='f'?' f':'')+'" pointer-events="none" x1="'+(cx-34)+'" y1="'+(cy+34)+'" x2="'+(cx+34)+'" y2="'+(cy-34)+'"/>';
+    if(map&&els[k]==='mon'&&!resolved(k))h+='<text class="hp" pointer-events="none" x="'+cx+'" y="'+(cy+8)+'" text-anchor="middle">'+hpOf(k)+'</text>';}
+  bad.forEach(function(k){var q=k.split(',');h+='<rect class="ring" pointer-events="none" x="'+(O+q[1]*SZ+5)+'" y="'+(O+q[0]*SZ+5)+'" width="'+(SZ-10)+'" height="'+(SZ-10)+'" rx="10"/>';});
+  if(map&&S.pos){p=S.pos.split(',');h+='<circle class="me" pointer-events="none" cx="'+(O+p[1]*SZ+18)+'" cy="'+(O+p[0]*SZ+18)+'" r="11"/>';}
+  if(map&&sel){p=sel.split(',');h+='<rect class="sel" pointer-events="none" x="'+(O+p[1]*SZ+3)+'" y="'+(O+p[0]*SZ+3)+'" width="'+(SZ-6)+'" height="'+(SZ-6)+'" rx="8"/>';}
+  var full=walls.size>=20,hits='';
+  EDGES.forEach(function(e){
+    var g=geom(e),has=walls.has(e),ln;
+    if(has)ln='wall';else if(!map&&tool==='wall')ln=(full||forbidden(e))?'no':'ghost';else return;
+    h+='<line class="'+ln+'" x1="'+g.x1+'" y1="'+g.y1+'" x2="'+g.x2+'" y2="'+g.y2+'"/>';
+    if(!map&&tool==='wall'&&ln!=='no')hits+=e[0]==='h'
+      ?'<rect class="hit" data-a="edge" data-v="'+e+'" x="'+g.x1+'" y="'+(g.y1-14)+'" width="'+SZ+'" height="28"/>'
+      :'<rect class="hit" data-a="edge" data-v="'+e+'" x="'+(g.x1-14)+'" y="'+g.y1+'" width="28" height="'+SZ+'"/>';});
+  return h+'<rect class="border" x="'+O+'" y="'+O+'" width="'+(N*SZ)+'" height="'+(N*SZ)+'"/>'+hits+'</svg>';}
+
+function vBuild(){
+  var st=status(),k,h='<header><h1>Construire mon donjon</h1><div><button class="link" data-a="gen">'+(arm==='g'?'Remplacer ?':'Proposer un donjon')+'</button><button class="link" data-a="reset">'+(arm==='r'?'Confirmer':'Tout effacer')+'</button></div></header>'+board(0);
+  h+='<p class="hint">'+(tool==='wall'?'Touchez un bord pour poser ou retirer un mur. Les bords grisés sont bloqués : ils isoleraient des cases.':'Touchez une case pour poser : '+NM[tool]+'. Touchez un élément de ce type pour le retirer ; faites glisser un élément pour le déplacer.')+'</p>';
+  var dd=st.f===null?'Double danger : posez le Départ':st.f.length?'Double danger : '+st.f.map(function(k){return NM[els[k]]+' '+coord(k);}).join(', '):'Double danger ✓';
+  h+='<div class="chips"><span class="chip '+(st.rem?'':'ok')+'">'+(st.rem?'Éléments : '+st.rem+' à poser':'Éléments ✓')+'</span><span class="chip '+(st.wOk?'ok':'')+'">Murs '+walls.size+'/20'+(walls.size<17?' (17 minimum)':'')+'</span><span class="chip '+(st.f===null?'':st.f.length?'bad':'ok')+'">'+dd+'</span></div><div class="pal">';
+  TL.forEach(function(t){var left=Q[t]-count(t);
+    h+='<button data-a="tool" data-v="'+t+'" aria-pressed="'+(tool===t)+'"><svg viewBox="-26 -26 52 52">'+sym(t)+'</svg><b>'+(t==='wall'?'Murs':NM[t])+'</b><span>'+(t==='wall'?walls.size+'/20':left?'reste '+left:'✓')+'</span></button>';});
+  return h+'</div><button class="big" data-a="start"'+(st.valid?'':' disabled')+'>Plan terminé : commencer la partie</button>';}
+
+function desc(k){var p=k.split(','),r=+p[0],c=+p[1],s=[];
+  [['nord','h,'+(r-1)+','+c,r>0],['est','v,'+r+','+c,c<N-1],['sud','h,'+r+','+c,r<N-1],['ouest','v,'+r+','+(c-1),c>0]].forEach(function(x){if(x[2]&&walls.has(x[1]))s.push(x[0]);});
+  var t=els[k],ct=!t?'vide':t==='mon'?(resolved(k)?'Monstre vaincu':'Monstre, Santé '+hpOf(k)):t==='pie'?(S.tr[k]==='d'?'Piège désarmé':S.tr[k]==='f'?'Piège raté (disparu)':'Piège non désarmé'):t==='cof'?(S.ch[k]?'Coffre ouvert':'Coffre fermé'):NM[t];
+  return '<b>'+coord(k)+'</b> · Murs : '+(s.length?s.join(', '):'aucun')+' · Contenu : '+ct;}
+
+function vMap(){
+  var t=tally(),h='<header><h1>'+(S.ro?'Donjon (lecture seule)':'Mon donjon')+'</h1><div>'+(S.ro?'<button class="link" data-a="toend">Retour au décompte</button>':'<button class="link" data-a="curtain">Rideau</button>'+(S.me?'':'<button class="link" data-a="meexit">J’ai quitté son donjon</button>')+'<button class="link" data-a="askend">Fin de partie</button>')+'</div></header>'+board(1);
+  h+='<p class="hint">Monstres vaincus '+t.m+'/3 · Pièges désamorcés '+t.p+'/3 · Coffres ouverts '+t.c+'/3</p>';
+  if(S.first&&!S.ro)h+='<div class="sec"><b>'+(S.first==='me'?'Vous avez quitté son donjon : l’adversaire joue un dernier tour.':'L’adversaire est sorti : il vous reste un dernier tour.')+' Terminez ensuite la partie.</b></div>';
+  if(sel){var e=els[sel];h+='<div class="sec"><p>'+desc(sel)+'</p>';
+    if(!S.ro){h+='<div class="acts">'+sheetBtns(e);
+      if((e==='mon'||e==='pie')&&!resolved(sel)&&S.pos===sel)h+='<button data-a="test">Test (écran public)</button>';
+      if(e==='cof'&&S.pos===sel)h+='<button data-a="chest">'+(S.ch[sel]?'Refermer':'Marquer ouvert')+'</button>';
+      h+='</div>';}
+    h+='</div>';}
+  else h+='<p class="hint">Touchez une case pour la décrire, déplacer l’explorateur ou lancer un test.</p>';
+  if(modal==='end')h+='<div class="modal"><div><p><b>Passer au décompte ?</b></p><p>La partie sera figée. Vous pourrez encore consulter le donjon, sans le modifier.</p><div class="acts"><button data-a="noend">Annuler</button><button data-a="yesend">Confirmer</button></div></div></div>';
+  if(modal==='exit')h+='<div class="modal"><div><p><b>Conditions de sortie remplies.</b></p><p>L’explorateur sort-il du donjon ? La partie passera alors au décompte.</p><div class="acts"><button data-a="noexit">Non</button><button data-a="yesexit">Oui, il sort</button></div></div></div>';
+  if(modal==='me')h+='<div class="modal"><div><p><b>Avez-vous quitté son donjon ?</b></p><p>Votre adversaire jouera un dernier tour dans votre donjon.</p><div class="acts"><button data-a="nome">Annuler</button><button data-a="yesme">Confirmer</button></div></div></div>';
+  return h;}
+
+function vTest(){
+  var e=els[tk],tg=e==='mon'?hpOf(tk):5,h='<header><h1>Test : '+(e==='mon'?'Monstre, Santé ':'Piège, Difficulté ')+tg+'</h1></header><div class="nums">';
+  for(var i=0;i<=6;i++)h+='<button data-a="nd" data-v="'+i+'" aria-pressed="'+(nd===i)+'">'+i+'</button>';
+  h+='</div><button class="big" data-a="roll">Lancer</button>';
+  throws.forEach(function(x,i){var last=i===throws.length-1;
+    h+=(i?'<div class="sep">Nouveau lancer</div>':'')+'<div class="th'+(last?'':' old')+'"><b>Lancer '+(i+1)+(i?' · relance':'')+(last?'':' · annulé')+'</b><div class="dice">'+(x.v.length?x.v.map(function(v){return '<i>'+v+'</i>';}).join(''):'<i>–</i>')+'</div><strong>= '+x.t+'</strong></div>';});
+  if(throws.length){var L=throws[throws.length-1],ok=L.t>=tg;
+    h+='<p class="verdict" style="color:var(--'+(ok?'good':'bad')+')">'+(ok?'Réussite':'Échec')+'</p><button class="big" data-a="apply">Appliquer ce résultat</button>';}
+  return h+'<button class="link" data-a="canceltest">Annuler le test</button>';}
+
+function vCurtain(){return '<div class="curtain"><h1>Téléphone verrouillé</h1><p class="hint">Assurez-vous que personne ne regarde l’écran.</p><button id="hold">Maintenir 2 secondes pour revenir au Plan</button></div>';}
+
+function combos(a,k){var o=[];(function f(i,c){if(c.length===k){o.push(c.slice());return;}for(var j=i;j<a.length;j++){c.push(a[j]);f(j+1,c);c.pop();}})(0,[]);return o;}
+function sOf(x){return x.slice(-1);}function rOf(x){return x.slice(0,-1);}
+function tag(x){return '<span class="'+((sOf(x)==='♥'||sOf(x)==='♦')?'r':'')+'">'+x+'</span>';}
+function acc(){var t=tally();return {mon:t.m,pie:t.p,known:Object.keys(S.seen).length===36,exit:S.ex};}
+function score(T){
+  var L=[],a=acc(),nA=T.filter(function(x){return rOf(x)==='A';}).length,n4=T.filter(function(x){return rOf(x)==='4';}),n5=T.filter(function(x){return rOf(x)==='5';});
+  T.forEach(function(x){var r=rOf(x),s=sOf(x),o=T.filter(function(y){return y!==x&&sOf(y)===s;}).length,p;
+    if(r==='A'){p=1+(nA===1?2:0)+(o?0:2);L.push({l:tag(x)+' Solitaire',p:p});}
+    if(r==='2')L.push({l:tag(x)+' Monochromatique',p:2+o});
+    if(r==='3')L.push({l:tag(x)+' Trois points',p:3});});
+  if(n4.length)L.push({l:n4.map(tag).join(' ')+' Carrés',p:n4.length*n4.length});
+  if(n5.length)L.push({l:n5.map(tag).join(' ')+' Cinq au couple',p:Math.floor(n5.length/2)*5});
+  T.forEach(function(x){if(!SP[x]||x==='4♦')return;var ok=x==='A♠'?(a.mon===3&&a.pie===3):x==='2♥'?a.known:S.ex===1;L.push({l:tag(x)+' '+SP[x],p:ok?3:0});});
+  var sum=0;L.forEach(function(l){sum+=l.p;});return {lines:L,sum:sum};}
+function best(){
+  var must=(S.act&&S.coll.indexOf('4♦')>-1)?'4♦':null,k=Math.min(4,S.coll.length),top=-1,set=[];
+  combos(S.coll,k).filter(function(c){return !must||c.indexOf(must)>-1;}).forEach(function(c){var v=score(c).sum;if(v>top){top=v;set=c;}});
+  return set;}
+function seg(k,o,v){return '<div class="seg">'+o.map(function(x){return '<button data-a="'+k+'" data-v="'+x[0]+'" aria-pressed="'+(v===x[0])+'">'+x[1]+'</button>';}).join('')+'</div>';}
+
+function vEnd(){
+  var a=acc(),h='<header><h1>Décompte de l’adversaire</h1><div><button class="link" data-a="view">Voir le donjon</button><button class="link" data-a="askres">Reprendre</button></div></header><h2>Trésors de l’adversaire <small>'+S.coll.length+'/6</small></h2><div class="cards">';
+  SU.forEach(function(s){RK.forEach(function(r){var id=r+s,on=S.coll.indexOf(id)>-1;
+    h+='<button data-a="card" data-v="'+id+'" aria-pressed="'+on+'"'+((!on&&S.coll.length>=6)?' disabled':'')+'>'+tag(id)+'</button>';});});
+  h+='</div>';
+  if(S.coll.indexOf('4♦')>-1)h+='<h2>Le 4♦ a-t-il été révélé et utilisé ?</h2>'+seg('act',[[0,'Non'],[1,'Oui']],S.act);
+  h+='<h2>Sortie de l’adversaire</h2>'+seg('ex',[[0,'Non sortie'],[1,'1re'],[2,'2e']],S.ex);
+  h+='<p class="hint">Relevé automatique : Monstres vaincus '+a.mon+', Pièges désamorcés '+a.pie+', Coffres ouverts '+tally().c+', cases Connues '+Object.keys(S.seen).length+'/36.</p><button class="big" data-a="calc">Calculer</button>';
+  if(S.calc){var set=best(),R2=score(set),non=S.coll.length-set.length,mp=[0,0,2,6][a.mon],ep=S.ex===1?4:S.ex===2?2:0;
+    h+='<h2>Trésors retenus : '+set.map(tag).join(' ')+'</h2><ul>';
+    R2.lines.forEach(function(l){h+='<li class="'+(l.p?'':'z')+'"><span>'+l.l+'</span><b>'+l.p+'</b></li>';});
+    h+='<li><span>Trésors non retenus (1 chacun)</span><b>'+non+'</b></li><li><span>Monstres vaincus</span><b>'+mp+'</b></li><li><span>Sortie</span><b>'+ep+'</b></li></ul><div class="tot"><span>Total</span><strong>'+(R2.sum+non+mp+ep)+'</strong></div>';}
+  if(modal==='res')h+='<div class="modal"><div><p><b>Reprendre la partie ?</b></p><p>Le décompte saisi sera effacé.</p><div class="acts"><button data-a="nores">Annuler</button><button data-a="yesres">Reprendre</button></div></div></div>';
+  return h;}
+
+function render(){
+  S.walls=Array.from(walls);S.els=els;try{localStorage.setItem('dc-app',JSON.stringify(S));}catch(x){}
+  app.innerHTML=S.ph==='build'?vBuild():S.ph==='map'?vMap():S.ph==='test'?vTest():S.ph==='curtain'?vCurtain():vEnd();
+  var b=document.getElementById('hold');
+  if(b){var go=function(){clearTimeout(tm);};
+    b.onpointerdown=function(){tm=setTimeout(function(){S.ph='map';sel=null;render();},1800);};
+    b.onpointerup=go;b.onpointerleave=go;b.onpointercancel=go;}}
+
+app.addEventListener('click',function(ev){
+  if(moved){moved=false;return;}
+  var t=ev.target.closest('[data-a]');if(!t)return;
+  var a=t.dataset.a,v=t.dataset.v,k;
+  if(a==='tool')tool=v;
+  else if(a==='edge'){if(walls.has(v))walls.delete(v);else if(walls.size<20&&!forbidden(v))walls.add(v);}
+  else if(a==='cell'){
+    if(S.ph==='build'){if(tool==='wall')return;if(els[v]){if(els[v]===tool)delete els[v];else tool=els[v];}else if(count(tool)<Q[tool])els[v]=tool;}
+    else if(S.ph==='map')sel=v;}
+  else if(a==='gen'){var has=walls.size||Object.keys(els).length;if(has&&arm!=='g'){arm='g';setTimeout(function(){arm='';render();},3000);}else{arm='';propose();tool='wall';}}
+  else if(a==='reset'){if(arm==='r'){arm='';walls=new Set();S.els=els={};}else{arm='r';setTimeout(function(){arm='';render();},3000);}}
+  else if(a==='start'){var d=where('dep');S.pos=d[0]+','+d[1];S.seen[S.pos]='v';S.ph='map';sel=S.pos;}
+  else if(a==='here'){S.pos=sel;S.seen[sel]='v';}
+  else if(a==='peek'){if(S.seen[sel]!=='v')S.seen[sel]='g';}
+  else if(a==='chest')S.ch[sel]=S.ch[sel]?0:1;
+  else if(a==='test'){tk=sel;throws=[];S.ph='test';}
+  else if(a==='nd')nd=+v;
+  else if(a==='roll'){var vs=[];for(var i=0;i<nd;i++){var b=new Uint8Array(1);do{crypto.getRandomValues(b);}while(b[0]>=252);vs.push(FACES[b[0]%6]);}
+    throws.push({v:vs,t:vs.reduce(function(x,y){return x+y;},0)});}
+  else if(a==='apply'){var L=throws[throws.length-1],e=els[tk];
+    if(e==='mon')S.hp[tk]=L.t>=hpOf(tk)?0:hpOf(tk)-L.t;else S.tr[tk]=L.t>=5?'d':'f';
+    S.ph='curtain';tk=null;throws=[];}
+  else if(a==='canceltest'){S.ph='curtain';tk=null;throws=[];}
+  else if(a==='curtain')S.ph='curtain';
+  else if(a==='askexit')modal='exit';
+  else if(a==='noexit'||a==='nome')modal='';
+  else if(a==='yesexit'){S.ex=S.me?2:1;if(!S.first)S.first='opp';modal='';S.ro=1;S.ph='end';}
+  else if(a==='meexit')modal='me';
+  else if(a==='yesme'){S.me=1;if(!S.first)S.first='me';modal=S.ex?'end':'';}
+  else if(a==='askend')modal='end';
+  else if(a==='noend')modal='';
+  else if(a==='yesend'){modal='';S.ro=1;S.ph='end';}
+  else if(a==='view'){S.ph='map';sel=null;}
+  else if(a==='toend')S.ph='end';
+  else if(a==='askres')modal='res';
+  else if(a==='nores')modal='';
+  else if(a==='yesres'){modal='';S.ro=0;S.calc=0;S.coll=[];S.act=0;S.ph='curtain';}
+  else if(a==='card'){S.calc=0;var i2=S.coll.indexOf(v);if(i2>-1)S.coll.splice(i2,1);else if(S.coll.length<6)S.coll.push(v);}
+  else if(a==='act'){S.act=+v;S.calc=0;}
+  else if(a==='ex'){S.ex=+v;S.calc=0;}
+  else if(a==='calc')S.calc=1;
+  render();});
+
+var dg=null,moved=false;
+app.addEventListener('pointerdown',function(ev){
+  if(S.ph!=='build')return;
+  var c=ev.target.closest('[data-a="cell"]');if(!c||!els[c.dataset.v])return;
+  dg={k:c.dataset.v,x:ev.clientX,y:ev.clientY,on:false,el:null};});
+document.addEventListener('pointermove',function(ev){
+  if(!dg)return;
+  if(!dg.on){if(Math.abs(ev.clientX-dg.x)+Math.abs(ev.clientY-dg.y)<10)return;dg.on=true;
+    var g=document.createElement('div');g.className='gh';g.innerHTML='<svg viewBox="-26 -26 52 52">'+sym(els[dg.k])+'</svg>';document.body.appendChild(g);dg.el=g;}
+  dg.el.style.left=(ev.clientX-30)+'px';dg.el.style.top=(ev.clientY-30)+'px';});
+document.addEventListener('pointerup',function(ev){
+  if(!dg)return;var d=dg;dg=null;if(!d.on)return;
+  d.el.remove();moved=true;setTimeout(function(){moved=false;},150);
+  var sv=app.querySelector('svg');if(!sv)return;
+  var b=sv.getBoundingClientRect(),sc=W/b.width,c=Math.floor(((ev.clientX-b.left)*sc-O)/SZ),r=Math.floor(((ev.clientY-b.top)*sc-O)/SZ);
+  if(r<0||c<0||r>=N||c>=N)return;
+  var t=r+','+c;if(t===d.k)return;
+  var a=els[d.k];if(els[t])els[d.k]=els[t];else delete els[d.k];els[t]=a;render();});
+document.addEventListener('pointercancel',function(){if(dg&&dg.el)dg.el.remove();dg=null;});
+try{var d0=JSON.parse(localStorage.getItem('dc-app')||'null');
+  if(d0){S=Object.assign(S,d0);walls=new Set(S.walls||[]);els=S.els||{};
+    if(S.ph==='map'&&!S.ro||S.ph==='test')S.ph='curtain';if(S.ph==='map'&&S.ro)S.ph='end';}}catch(x){}
+render();
+})();
+</script>
+</body>
+</html>
