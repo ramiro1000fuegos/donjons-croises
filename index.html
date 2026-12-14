@@ -187,14 +187,14 @@ function board(map){
     var g=geom(e),has=walls.has(e),ln;
     if(has)ln='wall';else if(!map&&tool==='wall')ln=(full||forbidden(e))?'no':'ghost';else return;
     h+='<line class="'+ln+'" x1="'+g.x1+'" y1="'+g.y1+'" x2="'+g.x2+'" y2="'+g.y2+'"/>';
-    if(!map&&tool==='wall'&&ln!=='no')hits+=e[0]==='h'
+    if(!map&&ln!=='no'&&(tool==='wall'||has))hits+=e[0]==='h'
       ?'<rect class="hit" data-a="edge" data-v="'+e+'" x="'+g.x1+'" y="'+(g.y1-14)+'" width="'+SZ+'" height="28"/>'
       :'<rect class="hit" data-a="edge" data-v="'+e+'" x="'+(g.x1-14)+'" y="'+g.y1+'" width="28" height="'+SZ+'"/>';});
   return h+'<rect class="border" x="'+O+'" y="'+O+'" width="'+(N*SZ)+'" height="'+(N*SZ)+'"/>'+hits+'</svg>';}
 
 function vBuild(){
   var st=status(),k,h='<header><h1>Construire mon donjon</h1><div><button class="link" data-a="gen">'+(arm==='g'?'Remplacer ?':'Proposer un donjon')+'</button><button class="link" data-a="reset">'+(arm==='r'?'Confirmer':'Tout effacer')+'</button></div></header>'+board(0);
-  h+='<p class="hint">'+(tool==='wall'?'Touchez un bord pour poser ou retirer un mur. Les bords grisés sont bloqués : ils isoleraient des cases.':'Touchez une case pour poser : '+NM[tool]+'. Touchez un élément de ce type pour le retirer ; faites glisser un élément pour le déplacer.')+'</p>';
+  h+='<p class="hint">'+(tool==='wall'?'Touchez un bord pour poser ou retirer un mur. Les bords grisés sont bloqués : ils isoleraient des cases. Toucher un élément le retire et sélectionne son type.':'Touchez une case pour poser : '+NM[tool]+'. Toucher un élément le retire et sélectionne son type, toucher un mur le retire ; faites glisser un élément pour le déplacer.')+'</p>';
   var dd=st.f===null?'Double danger : posez le Départ':st.f.length?'Double danger : '+st.f.map(function(k){return NM[els[k]]+' '+coord(k);}).join(', '):'Double danger ✓';
   h+='<div class="chips"><span class="chip '+(st.rem?'':'ok')+'">'+(st.rem?'Éléments : '+st.rem+' à poser':'Éléments ✓')+'</span><span class="chip '+(st.wOk?'ok':'')+'">Murs '+walls.size+'/20'+(walls.size<17?' (17 minimum)':'')+'</span><span class="chip '+(st.f===null?'':st.f.length?'bad':'ok')+'">'+dd+'</span></div><div class="pal">';
   TL.forEach(function(t){var left=Q[t]-count(t);
@@ -283,9 +283,9 @@ app.addEventListener('click',function(ev){
   var t=ev.target.closest('[data-a]');if(!t)return;
   var a=t.dataset.a,v=t.dataset.v,k;
   if(a==='tool')tool=v;
-  else if(a==='edge'){if(walls.has(v))walls.delete(v);else if(walls.size<20&&!forbidden(v))walls.add(v);}
+  else if(a==='edge'){tool='wall';if(walls.has(v))walls.delete(v);else if(walls.size<20&&!forbidden(v))walls.add(v);}
   else if(a==='cell'){
-    if(S.ph==='build'){if(tool==='wall')return;if(els[v]){if(els[v]===tool)delete els[v];else tool=els[v];}else if(count(tool)<Q[tool])els[v]=tool;}
+    if(S.ph==='build'){if(els[v]){tool=els[v];delete els[v];}else if(tool!=='wall'&&count(tool)<Q[tool])els[v]=tool;}
     else if(S.ph==='map')sel=v;}
   else if(a==='gen'){var has=walls.size||Object.keys(els).length;if(has&&arm!=='g'){arm='g';setTimeout(function(){arm='';render();},3000);}else{arm='';propose();tool='wall';}}
   else if(a==='reset'){if(arm==='r'){arm='';walls=new Set();S.els=els={};}else{arm='r';setTimeout(function(){arm='';render();},3000);}}
