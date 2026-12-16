@@ -129,7 +129,64 @@ function guarded(){
       if(dist[nk]===undefined||c<dist[nk]){dist[nk]=c;ch=true;}});}}
   for(k in els)if((els[k]==='sor'||els[k]==='cof')&&dist[k]>=1)n++;
   return n;}
-function propose(need){need=need===undefined?3:need;
+function deg(r,c){return nbrs(r,c).filter(function(x){return !walls.has(x[2]);}).length;}
+function deadEnds(){var o=[];for(var r=0;r<N;r++)for(var c=0;c<N;c++)if(deg(r,c)===1)o.push(r+','+c);return o;}
+function maze(){
+  var all=new Set(EDGES),seen={},s0=[rnd(N),rnd(N)],st=[s0];seen[s0.join(',')]=1;
+  while(st.length){var c=st[st.length-1],nb=shuffle(nbrs(c[0],c[1])).filter(function(x){return !seen[x[0]+','+x[1]];});
+    if(!nb.length){st.pop();continue;}
+    var x=nb[0];seen[x[0]+','+x[1]]=1;all.delete(x[2]);st.push([x[0],x[1]]);}
+  return all;}
+function openWalls(target){
+  while(walls.size>target){
+    var cand=[],de=deadEnds();
+    if(de.length>2)de.forEach(function(k){var p=k.split(',');nbrs(+p[0],+p[1]).forEach(function(x){if(walls.has(x[2]))cand.push(x[2]);});});
+    if(!cand.length)walls.forEach(function(e){cand.push(e);});
+    walls.delete(cand[rnd(cand.length)]);}}
+function runsOk(){
+  var r,c,n;
+  for(r=0;r<N-1;r++){n=0;for(c=0;c<N;c++){n=walls.has('h,'+r+','+c)?n+1:0;if(n>4)return false;}}
+  for(c=0;c<N-1;c++){n=0;for(r=0;r<N;r++){n=walls.has('v,'+r+','+c)?n+1:0;if(n>4)return false;}}
+  return true;}
+function bfsd(from){var d={},q=[from];d[from]=0;
+  while(q.length){var k=q.shift(),p=k.split(',');
+    nbrs(+p[0],+p[1]).forEach(function(x){var nk=x[0]+','+x[1];if(!walls.has(x[2])&&d[nk]===undefined){d[nk]=d[k]+1;q.push(nk);}});}
+  return d;}
+function man(a,b){var p=a.split(','),q=b.split(',');return Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1]);}
+function hazDist(dep){var dist={},ch=true,k;dist[dep]=0;
+  while(ch){ch=false;for(k in dist){var p=k.split(',');
+    nbrs(+p[0],+p[1]).forEach(function(x){if(walls.has(x[2]))return;var nk=x[0]+','+x[1],t=els[nk],c=dist[k]+((t==='mon'||t==='pie')?1:0);
+      if(dist[nk]===undefined||c<dist[nk]){dist[nk]=c;ch=true;}});}}
+  return dist;}
+function place(need,gap,soft){
+  var all=[],r,c,dead=deadEnds();
+  for(r=0;r<N;r++)for(c=0;c<N;c++)all.push(r+','+c);
+  for(var t=0;t<200;t++){
+    var dep=all[rnd(all.length)],d=bfsd(dep),far=all.filter(function(k){return d[k]>=(soft?4:8);});
+    if(!far.length)continue;
+    var sor=far[rnd(far.length)],rest=shuffle(all.filter(function(k){return k!==dep&&k!==sor;})),cof=[],i;
+    for(i=0;i<rest.length&&cof.length<3;i++){var q=rest[i];if(cof.every(function(o){return man(o,q)>=gap;}))cof.push(q);}
+    if(cof.length<3)continue;
+    if(!soft){
+      if(!cof.some(function(k){return d[k]>=7;}))continue;
+      if(dead.length&&!cof.some(function(k){return dead.indexOf(k)>-1;}))continue;}
+    var pick=[],ty=['mon','mon','mon','pie','pie','pie'],hs=rest.filter(function(k){return cof.indexOf(k)<0&&d[k]>=3;});
+    for(i=0;i<hs.length&&pick.length<6;i++){var h=hs[i],y=ty[pick.length];
+      if(pick.every(function(o){return o.y!==y||man(o.k,h)>=2;}))pick.push({k:h,y:y});}
+    if(pick.length<6)continue;
+    S.els=els={};els[dep]='dep';els[sor]='sor';cof.forEach(function(k){els[k]='cof';});pick.forEach(function(o){els[o.k]=o.y;});
+    var f=failing();if(!f||f.length||guarded()<need)continue;
+    if(!soft){var hd=hazDist(dep);if(!cof.some(function(k){return d[k]<=4&&hd[k]===0;}))continue;}
+    return true;}
+  return false;}
+function propose(){
+  var lv=[[3,3,0],[2,3,0],[1,3,0],[0,3,0],[0,2,0],[0,2,1],[0,1,1]],l,a;
+  for(l=0;l<lv.length;l++)for(a=0;a<60;a++){
+    walls=maze();openWalls(17+rnd(4));
+    if(deadEnds().length>4||!runsOk())continue;
+    if(place(lv[l][0],lv[l][1],lv[l][2]))return;}
+  walls=new Set();S.els=els={};}
+function proposeOld(need){need=need===undefined?3:need;
   var types=['dep','sor','cof','cof','cof','mon','mon','mon','pie','pie','pie'],all=[];
   for(var r=0;r<N;r++)for(var c=0;c<N;c++)all.push(r+','+c);
   for(var a=0;a<200;a++){
