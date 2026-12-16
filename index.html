@@ -167,7 +167,7 @@ function canPeek(from,k){var p=from.split(','),ok=false;nbrs(+p[0],+p[1]).forEac
 function eligible(){var t=tally(),ok=t.c>=3||t.m>=3||(t.c>=2&&t.m>=2);return {ok:ok,msg:'il faut 3 Coffres ouverts, ou 3 Monstres vaincus, ou 2 Coffres et 2 Monstres (actuellement '+t.c+' Coffre(s) et '+t.m+' Monstre(s)).'};}
 function sheetBtns(e){
   var h='',m=S.pos!==sel?moves(S.pos)[sel]:null,pk=S.pos!==sel&&canPeek(S.pos,sel),onDg=(els[S.pos]==='mon'||els[S.pos]==='pie')&&!resolved(S.pos);
-  if(m){var n=[];if(m.r)n.push('Ramper');if(m.b)n.push('Reculer');h+='<button data-a="here">Explorateur ici<br><small>'+n.join(' ou ')+'</small></button>';}
+  if(m){var n=[];if(m.r)n.push('Ramper');else if(m.b)n.push('Reculer');h+='<button data-a="here">Explorateur ici<br><small>'+n.join(' ou ')+'</small></button>';}
   if(pk)h+=(onDg?'<button data-a="peekenter">Guetter puis entrer<br><small>entrée obligatoire</small></button>':'<button data-a="peek">Case guettée<br><small>Guetter</small></button>');
   if(S.pos!==sel&&!m&&!pk)h+='<p class="hint" style="flex:1 0 100%">Inaccessible depuis la position actuelle : mur, objet sur le chemin ou trop loin. Foncer se fait case par case.</p>';
   if(e==='sor'&&S.pos===sel){var c=eligible();h+=c.ok?'<button data-a="askexit">Sortir ?</button>':'<p class="hint" style="flex:1 0 100%">Sortie impossible : '+c.msg+'</p>';}
@@ -234,7 +234,7 @@ function vTest(){
   throws.forEach(function(x,i){var last=i===throws.length-1;
     h+=(i?'<div class="sep">Nouveau lancer</div>':'')+'<div class="th'+(last?'':' old')+'"><b>Lancer '+(i+1)+(i?' · relance':'')+(last?'':' · annulé')+'</b><div class="dice">'+(x.v.length?x.v.map(function(v){return '<i>'+v+'</i>';}).join(''):'<i>–</i>')+'</div><strong>= '+x.t+'</strong></div>';});
   if(throws.length){var L=throws[throws.length-1],ok=L.t>=tg;
-    h+='<p class="verdict" style="color:var(--'+(ok?'good':'bad')+')">'+(ok?'Réussite':'Échec')+'</p><button class="big" data-a="apply">Appliquer ce résultat</button>';}
+    h+='<p class="verdict" style="color:var(--'+(ok?'good':'bad')+')">'+(ok?'Réussite':'Échec')+'</p>'+(ok?'':'<p class="alert">Pénalité à appliquer : épuiser 2 cartes'+(e==='pie'?' Conservées ou Disponibles':'')+'.'+(e==='mon'?' Santé restante du Monstre : '+(tg-L.t)+'.':'')+'</p>')+'<button class="big" data-a="apply">Appliquer ce résultat</button>';}
   return h+'<button class="link" data-a="canceltest">Annuler le test</button>';}
 
 function vCurtain(){return '<div class="curtain"><h1>Téléphone verrouillé</h1><p class="hint">Assurez-vous que personne ne regarde l’écran.</p><button id="hold">Maintenir 2 secondes pour revenir au Plan</button></div>';}
@@ -294,7 +294,7 @@ function vDice(){
   throws.forEach(function(x,i){var last=i===throws.length-1;
     h+=(i?'<div class="sep">Nouveau lancer</div>':'')+'<div class="th'+(last?'':' old')+'"><b>Lancer '+(i+1)+(i?' · relance':'')+(last?'':' · annulé')+'</b><div class="dice">'+(x.v.length?x.v.map(function(v){return '<i>'+v+'</i>';}).join(''):'<i>–</i>')+'</div><strong>= '+x.t+'</strong></div>';});
   if(throws.length){var L=throws[throws.length-1],ok=L.t>=tg;
-    h+='<p class="verdict" style="color:var(--'+(ok?'good':'bad')+')">'+(ok?'Réussite':'Échec')+'</p>'+(ok?'':'<p class="hint" style="text-align:center">Si c’est un Monstre : Santé restante '+(tg-L.t)+'.</p>');}
+    h+='<p class="verdict" style="color:var(--'+(ok?'good':'bad')+')">'+(ok?'Réussite':'Échec')+'</p>'+(ok?'':'<p class="alert">Pénalité à appliquer : épuiser 2 cartes (Conservées ou Disponibles pour un Piège). Si c’est un Monstre : Santé restante '+(tg-L.t)+'.</p>');}
   return h;}
 function gm(){
   if(modal==='msg')return '<div class="modal"><div><p>'+msg+'</p><div class="acts"><button data-a="okmsg">OK</button></div></div></div>';
