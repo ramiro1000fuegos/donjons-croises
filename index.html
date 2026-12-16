@@ -331,7 +331,7 @@ function vEnd(){
   if(modal==='res')h+='<div class="modal"><div><p><b>Reprendre la partie ?</b></p><p>Le décompte saisi sera effacé.</p><div class="acts"><button data-a="nores">Annuler</button><button data-a="yesres">Reprendre</button></div></div></div>';
   return h;}
 
-var LOGO='_Donjons croisés_Lite.png',msg='';
+var LOGO='titre.png',msg='';
 function lsGet(){try{return JSON.parse(localStorage.getItem('dc-saved')||'[]');}catch(x){return [];}}
 function lsSet(L){try{localStorage.setItem('dc-saved',JSON.stringify(L));}catch(x){}}
 function resetGame(){S.pos=null;S.seen={};S.hp={};S.tr={};S.ch={};S.ex=0;S.coll=[];S.act=0;S.ro=0;S.calc=0;S.me=0;S.first=0;S.must=0;S.warn=0;S.man={mon:0,pie:0,known:0};}
