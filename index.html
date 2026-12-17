@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Donjons croisés — Compagnon de partie</title>
-<meta name="claude:search" content="Compagnon de partie pour le jeu de cartes Donjons croisés. On construit son donjon sur une grille de 6 par 6 (ou on en propose un légal), puis on suit l’exploration de son adversaire : position, cases découvertes, Monstres, Pièges, Coffres. Un écran de test public lance les dés, un rideau protège le plan, et le décompte final propose la meilleure combinaison de Trésors. L’application vérifie que les déplacements et les guets sont possibles et que la sortie est autorisée. Les éléments du plan se déplacent par glissé-déposé. Un écran d’accueil propose cinq assistants : règles, création de donjon, test de résolution, calcul du score et assistant complet.">
+<meta name="claude:search" content="Compagnon de partie pour le jeu de cartes Donjons croisés. Un écran d’accueil propose la création de donjon sur grille 6 par 6 (avec enregistrement et donjon aléatoire), le test de résolution d’un Danger, le calcul du score, un assistant d’exploration et la gestion d’un catalogue de Monstres et de Pièges personnalisés. L’application vérifie les déplacements et la sortie, et propose la meilleure combinaison de Trésors.">
 <style>
-:root{--bg:#e7ebee;--ink:#1b2733;--tile:#fbfcfd;--grid:#b4bfc8;--accent:#1f6f78;--ai:#fff;--muted:#5a6a78;--bad:#b3261e;--good:#2a7a4b;--vis:#bfe0e3;--gue:#e2eff0;
+:root{--bg:hsl(36 48% 98%);--ink:hsl(15 40% 12%);--tile:#fff;--grid:hsl(30 35% 78%);--accent:hsl(0 100% 30%);--ai:hsl(36 48% 98%);--muted:hsl(25 20% 38%);--bad:hsl(0 100% 30%);--good:hsl(140 55% 28%);--vis:hsl(31 93% 83%);--warm:hsl(26 97% 58%);--dred:hsl(0 100% 30%);--or:hsl(26 97% 48%);--bz:hsl(36 65% 36%);
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#141b24;--ink:#e8eef3;--tile:#1f2a37;--grid:#33414f;--accent:#6cc3cc;--ai:#0f1a22;--muted:#9bb0c0;--bad:#ff8a80;--good:#7bd99b;--vis:#24424a;--gue:#1b2e36;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#141b24;--ink:#e8eef3;--tile:#1f2a37;--grid:#33414f;--accent:#6cc3cc;--ai:#0f1a22;--muted:#9bb0c0;--bad:#ff8a80;--good:#7bd99b;--vis:#24424a;--gue:#1b2e36;color-scheme:dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:hsl(20 30% 8%);--ink:hsl(36 48% 92%);--tile:hsl(20 25% 13%);--grid:hsl(25 20% 28%);--accent:hsl(26 97% 58%);--ai:hsl(20 30% 8%);--muted:hsl(30 15% 65%);--bad:hsl(5 90% 68%);--good:hsl(140 50% 55%);--vis:hsl(31 60% 25%);--warm:hsl(26 97% 58%);--dred:hsl(5 90% 68%);--or:hsl(31 93% 63%);--bz:hsl(36 70% 60%);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:hsl(20 30% 8%);--ink:hsl(36 48% 92%);--tile:hsl(20 25% 13%);--grid:hsl(25 20% 28%);--accent:hsl(26 97% 58%);--ai:hsl(20 30% 8%);--muted:hsl(30 15% 65%);--bad:hsl(5 90% 68%);--good:hsl(140 50% 55%);--vis:hsl(31 60% 25%);--warm:hsl(26 97% 58%);--dred:hsl(5 90% 68%);--or:hsl(31 93% 63%);--bz:hsl(36 70% 60%);color-scheme:dark}
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -18,26 +18,35 @@ header{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
 header div{display:flex;gap:.2rem;flex-wrap:wrap;justify-content:flex-end}
 h1{margin:0;font-size:1.1rem;font-weight:600;color:var(--muted)}
 h2{margin:.3rem 0 .4rem;font-size:1rem}
-button{font:inherit;color:var(--ink);cursor:pointer}
+button,select{font:inherit;color:var(--ink)}
+button{cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+select{background:var(--tile);border:2px solid var(--grid);border-radius:.6rem;padding:.4rem;max-width:100%}
 .link{border:0;background:none;color:var(--muted);text-decoration:underline;padding:.4rem}
 .big{width:100%;padding:1rem;border:0;border-radius:1rem;background:var(--accent);color:var(--ai);font-weight:700;font-size:1.2rem}
-.big:disabled{opacity:.4}
-.sec{border:2px solid var(--grid);background:var(--tile);border-radius:.8rem;padding:.5rem .9rem}
+a.big{display:block;text-align:center;text-decoration:none}
+.big.ext{background:var(--vis);color:var(--ink)}
+.menu{display:flex;flex-direction:column;gap:.7rem}
+.sec{display:block;border:2px solid var(--grid);background:var(--tile);border-radius:.8rem;padding:.5rem .9rem}
 svg{display:block;width:100%;height:auto;touch-action:manipulation}
-.cell{fill:var(--tile);stroke:var(--grid);stroke-width:1.5}.cell.v{fill:var(--vis)}.cell.g{fill:var(--vis)}
+.cell{fill:var(--tile);stroke:var(--grid);stroke-width:1.5}.cell.v,.cell.g{fill:var(--vis)}.cell.dis{opacity:.4}
 .lab{fill:var(--ink);font:700 26px system-ui,sans-serif;text-anchor:middle}
-.sym{fill:none;stroke:var(--ink);stroke-width:4;stroke-linejoin:round}.solid{fill:var(--ink)}.sym.c-red{stroke:var(--dred)}.sym.c-or{stroke:var(--or)}.solid.c-blue{fill:var(--blue)}
+.sym{fill:none;stroke:var(--ink);stroke-width:4;stroke-linejoin:round}.solid{fill:var(--ink)}
+.sym.c-red{stroke:var(--dred)}.sym.c-or{stroke:var(--or)}.solid.c-bz{fill:var(--bz)}
 .wall{stroke:var(--ink);stroke-width:10;stroke-linecap:round}
-.ghost{stroke:var(--accent);stroke-width:4;stroke-dasharray:6 8;stroke-linecap:round;opacity:.75}
+.ghost{stroke:var(--warm);stroke-width:4;stroke-dasharray:6 8;stroke-linecap:round;opacity:.8}
 .no{stroke:var(--muted);stroke-width:3;stroke-dasharray:2 7;stroke-linecap:round;opacity:.35}
-.ring{fill:none;stroke:var(--bad);stroke-width:5}.sel{fill:none;stroke:var(--accent);stroke-width:6}
+.ring{fill:none;stroke:var(--bad);stroke-width:5}.sel{fill:none;stroke:var(--warm);stroke-width:6}
 .border{fill:none;stroke:var(--ink);stroke-width:10}.hit{fill:transparent;cursor:pointer}
 .bar{stroke:var(--good);stroke-width:7;stroke-linecap:round}.bar.f{stroke:var(--bad)}
+.okm{fill:var(--good);font:700 34px system-ui,sans-serif}
 .hp{fill:var(--ink);font:700 24px Georgia,serif}
-.me{fill:var(--accent);stroke:var(--ink);stroke-width:3}
-.gh{position:fixed;width:60px;height:60px;pointer-events:none;background:var(--tile);border:2px solid var(--accent);border-radius:.8rem;z-index:9;opacity:.92}.gh svg{width:100%;height:100%;display:block}
+.idl{fill:var(--muted);font:700 15px system-ui,sans-serif}
+.me{fill:var(--warm);stroke:var(--ink);stroke-width:3}
+.gh{position:fixed;width:60px;height:60px;pointer-events:none;background:var(--tile);border:2px solid var(--warm);border-radius:.8rem;z-index:9;opacity:.92}.gh svg{width:100%;height:100%;display:block}
 .hint{margin:0;color:var(--muted);font-size:.95rem}
+.alert{margin:0;padding:.6rem .9rem;border:2px solid var(--bad);border-radius:.8rem;color:var(--bad);font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:.4rem}
 .chip{padding:.3rem .7rem;border-radius:999px;border:2px solid var(--grid);font-size:.9rem}
 .chip.ok{border-color:var(--good);color:var(--good)}.chip.bad{border-color:var(--bad);color:var(--bad)}
@@ -45,29 +54,28 @@ svg{display:block;width:100%;height:auto;touch-action:manipulation}
 .pal button,.seg button,.cards button,.nums button{border:2px solid var(--grid);border-radius:.8rem;background:var(--tile)}
 .pal button{display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:.4rem .2rem;min-height:4.4rem}
 .pal svg{width:2rem;height:2rem}.pal span{font-size:.8rem;color:var(--muted)}
-[aria-pressed="true"]{border-color:var(--accent)!important;box-shadow:0 0 0 2px var(--accent)}
+[aria-pressed="true"]{border-color:var(--warm)!important;box-shadow:0 0 0 2px var(--warm)}
 .seg,.nums{display:flex;gap:.4rem;margin-bottom:.6rem}.seg button,.nums button{flex:1;min-height:2.8rem}
 .cards{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem;margin-bottom:.6rem}
-.cards button{min-height:2.7rem;font:700 1rem Georgia,serif}.cards button:disabled{opacity:.4}
+.cards button{min-height:2.7rem;font:700 1rem Georgia,serif}
 .r{color:var(--bad)}
 .acts{display:flex;flex-wrap:wrap;gap:.5rem}.acts button{flex:1 1 40%;padding:.7rem;border:2px solid var(--accent);border-radius:.8rem;background:var(--tile);font-weight:600}
-.th{border:3px solid var(--accent);border-radius:1rem;background:var(--tile);padding:.7rem;text-align:center;animation:pop .2s ease-out}
-.th.old{border-color:var(--grid);color:var(--muted);text-decoration:line-through}
-.dice{display:flex;gap:.5rem;justify-content:center;margin:.4rem 0}
+.acts.col{flex-direction:column}.acts.col button{flex:none}
+.acts button.must{border-color:var(--bad);background:var(--warm);color:hsl(15 40% 12%)}
+.th{border:3px solid var(--warm);border-radius:1rem;background:var(--tile);padding:.7rem;text-align:center;animation:pop .2s ease-out}
+.th.old{border-color:var(--grid);opacity:.55}
+.dice{display:flex;gap:.5rem;justify-content:center;margin:.4rem 0;flex-wrap:wrap}
 .dice i{font:700 2rem Georgia,serif;font-style:normal;width:3.2rem;height:3.2rem;display:grid;place-items:center;border:2px solid currentColor;border-radius:.7rem}
 .th strong{font:700 2.4rem Georgia,serif}
 .sep{text-align:center;color:var(--muted);font-size:.85rem;border-top:2px dashed var(--grid);padding-top:.4rem}
-.verdict{text-align:center;font:700 1.6rem Georgia,serif}
-ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:.8rem;padding:.4rem 0;border-bottom:1px solid var(--grid)}
+.verdict{text-align:center;font:700 1.6rem Georgia,serif;margin:0}
+ul{list-style:none;margin:0 0 .6rem;padding:0}li{display:flex;justify-content:space-between;align-items:center;gap:.8rem;padding:.4rem 0;border-bottom:1px solid var(--grid)}
 li.z{color:var(--muted)}
 .tot{display:flex;justify-content:space-between;align-items:baseline;padding:.6rem 1rem;border-radius:.8rem;background:var(--accent);color:var(--ai);margin-top:.6rem}.tot strong{font:700 2.2rem Georgia,serif}
 .curtain{min-height:80vh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1.2rem;text-align:center}
 .curtain button{padding:1.2rem 1.5rem;border:3px solid var(--accent);border-radius:1rem;background:var(--tile);font-weight:700;touch-action:none;user-select:none}
 .modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:1rem}
 .modal div{background:var(--tile);border-radius:1rem;padding:1.2rem;max-width:22rem}
-:root{--blue:#3b6fd4;--or:#e07b00;--dred:#8a1c1c}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--blue:#7aa7ff;--or:#ffb04d;--dred:#ff9a8f}}:root[data-theme="dark"]{--blue:#7aa7ff;--or:#ffb04d;--dred:#ff9a8f}
-.menu{display:flex;flex-direction:column;gap:.7rem}a.big{display:block;text-align:center;text-decoration:none}.big small{display:block;font-weight:400;font-size:.85rem}
-.alert{margin:0;padding:.6rem .9rem;border:2px solid var(--bad);border-radius:.8rem;color:var(--bad);font-weight:700}.acts button.must{border-color:var(--bad);background:var(--bad);color:var(--tile)}.cell.dis{opacity:.4}
 @keyframes pop{from{transform:scale(.9);opacity:.3}to{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion: reduce){.th{animation:none}}
 </style>
@@ -77,22 +85,38 @@ li.z{color:var(--muted)}
 <script>
 (function(){
 var N=6,SZ=90,O=40,W=O+N*SZ,R='ABCDEF',FACES=[1,2,2,3,3,4];
+var RULES_URL='https://ramiro1000fuegos.github.io/projet52cartes/jeux/lairs.html',LOGO_FILE='titre.png';
 var Q={mon:3,pie:3,cof:3,sor:1,dep:1};
 var NM={mon:'Monstre',pie:'Piège',cof:'Coffre',sor:'Sortie',dep:'Départ'};
 var TL=['wall','mon','pie','cof','sor','dep'];
 var SU=['♠','♥','♦','♣'],RK=['A','2','3','4','5'];
 var SP={'A♠':'Éclaireur','2♥':'Cartographe','3♣':'Exterminateur','4♦':'Seconde chance'};
-var S={ph:'home',mode:'',back:'',must:0,warn:0,tg:6,man:{mon:0,pie:0,known:0},walls:[],els:{},pos:null,seen:{},hp:{},tr:{},ch:{},ex:0,coll:[],act:0,ro:0,calc:0,me:0,first:0};
-var walls=new Set(),els=S.els,tool='wall',arm='',sel=null,modal='',tk=null,throws=[],nd=2,tm=null,app=document.getElementById('app');
+var PRN={con:'Conservées',dis:'Disponibles',val:'⚡Valet',dam:'👁️Dame'};
+var CAT0=[{id:'M6',t:'mon',c:6,p:2,pr:[],ro:1},{id:'P5',t:'pie',c:5,p:2,pr:['con','dis'],ro:1}];
+function loadCat(){try{return JSON.parse(localStorage.getItem('dc-cat')||'[]');}catch(x){return [];}}
+var CAT=CAT0.concat(loadCat());
+function saveCat(){try{localStorage.setItem('dc-cat',JSON.stringify(CAT.filter(function(d){return !d.ro;})));}catch(x){}}
+function fresh(){return {ph:'home',mode:'',must:0,warn:'',tg:6,dsel:'M6',cur:{mon:'M6',pie:'P5'},dg:{},ed:null,man:{mon:0,pie:0,known:0},walls:[],els:{},pos:null,seen:{},hp:{},tr:{},ch:{},ex:0,coll:[],act:0,ro:0,calc:0};}
+var S=fresh();
+var walls=new Set(),els=S.els,tool='wall',arm='',sel=null,bsel=null,modal='',msg='',tk=null,throws=[],nd=2,tm=null,dg=null,moved=false,app=document.getElementById('app');
 var EDGES=[];
-for(var r=0;r<N;r++)for(var c=0;c<N;c++){if(r<N-1)EDGES.push('h,'+r+','+c);if(c<N-1)EDGES.push('v,'+r+','+c);}
+for(var r0=0;r0<N;r0++)for(var c0=0;c0<N;c0++){if(r0<N-1)EDGES.push('h,'+r0+','+c0);if(c0<N-1)EDGES.push('v,'+r0+','+c0);}
 var STAR=(function(){var p=[];for(var i=0;i<10;i++){var a=-Math.PI/2+i*Math.PI/5,k=i%2?9:21;p.push((k*Math.cos(a)).toFixed(1)+','+(k*Math.sin(a)).toFixed(1));}return p.join(' ');})();
+
+/* ---------- catalogue des Dangers ---------- */
+function cget(id){for(var i=0;i<CAT.length;i++)if(CAT[i].id===id)return CAT[i];return null;}
+function dgOf(k){return cget(S.dg[k])||CAT0[els[k]==='pie'?1:0];}
+function penTxt(d){return 'épuiser '+d.p+' carte'+(d.p>1?'s':'')+(d.pr.length?' (en priorité : '+d.pr.map(function(x){return PRN[x];}).join(' ou ')+')':'');}
+function dLabel(d){return d.id+' · '+(d.t==='mon'?'Santé ':'Difficulté ')+d.c+' · '+d.p+' carte'+(d.p>1?'s':'');}
+function assignDg(){S.dg={};for(var k in els)if(els[k]==='mon'||els[k]==='pie')S.dg[k]=S.cur[els[k]];}
+
+/* ---------- symboles et grille ---------- */
 function sym(t){
   if(t==='mon')return '<rect class="sym c-red" x="-17" y="-17" width="34" height="34" rx="2"/>';
   if(t==='pie')return '<polygon class="sym c-red" points="-20,-16 20,-16 0,19"/>';
   if(t==='cof')return '<path class="sym c-or" transform="translate(0,-2)" d="M-17,19 V0 A17,17 0 0 1 17,0 V19 Z"/>';
   if(t==='sor')return '<polygon class="sym c-or" points="'+STAR+'"/>';
-  if(t==='dep')return '<circle class="solid c-blue" r="18"/><circle cx="9" cy="-6" r="15" style="fill:var(--tile)"/>';
+  if(t==='dep')return '<circle class="solid c-bz" r="18"/><circle cx="9" cy="-6" r="15" style="fill:var(--tile)"/>';
   return '<line class="wall" x1="-19" y1="0" x2="19" y2="0"/>';
 }
 function nbrs(r,c){var a=[];
@@ -119,6 +143,12 @@ function failing(){
       seen[k]=1;ok[x[0]+','+x[1]]=1;q.push([x[0],x[1],m,p]);});}
   var bad=[];for(var k in els)if((els[k]==='sor'||els[k]==='cof')&&!ok[k])bad.push(k);
   return bad;}
+function status(){
+  var rem=0,k;for(k in Q)rem+=Q[k]-count(k);
+  var wOk=walls.size>=17&&walls.size<=20,f=failing();
+  return {rem:rem,wOk:wOk,f:f,valid:!rem&&wOk&&!!f&&!f.length};}
+
+/* ---------- génération aléatoire ---------- */
 function rnd(n){return Math.floor(Math.random()*n);}
 function shuffle(a){return a.slice().sort(function(){return Math.random()-.5;});}
 function guarded(){
@@ -186,42 +216,23 @@ function propose(){
     if(deadEnds().length>4||!runsOk())continue;
     if(place(lv[l][0],lv[l][1],lv[l][2]))return;}
   walls=new Set();S.els=els={};}
-function proposeOld(need){need=need===undefined?3:need;
-  var types=['dep','sor','cof','cof','cof','mon','mon','mon','pie','pie','pie'],all=[];
-  for(var r=0;r<N;r++)for(var c=0;c<N;c++)all.push(r+','+c);
-  for(var a=0;a<200;a++){
-    walls=new Set();var W2=17+rnd(4),pool=shuffle(EDGES);
-    for(var i=0;i<pool.length&&walls.size<W2;i++)if(!forbidden(pool[i]))walls.add(pool[i]);
-    if(walls.size<17)continue;
-    for(var t=0;t<300;t++){
-      var cells=shuffle(all);S.els=els={};
-      types.forEach(function(ty,j){els[cells[j]]=ty;});
-      var d=cells[0].split(','),s=cells[1].split(',');
-      if(Math.abs(d[0]-s[0])+Math.abs(d[1]-s[1])<4)continue;
-      var f=failing();if(f&&!f.length&&guarded()>=need)return;}}
-  walls=new Set();S.els=els={};if(need>0)propose(need-1);}
-function status(){
-  var rem=0,k;for(k in Q)rem+=Q[k]-count(k);
-  var wOk=walls.size>=17&&walls.size<=20,f=failing();
-  return {rem:rem,wOk:wOk,f:f,valid:!rem&&wOk&&!!f&&!f.length};}
+
+/* ---------- état de partie ---------- */
 function resolved(k){var t=els[k];return t==='mon'?S.hp[k]===0:t==='pie'?!!S.tr[k]:t==='cof'?!!S.ch[k]:false;}
-function hpOf(k){return S.hp[k]===undefined?6:S.hp[k];}
+function hpOf(k){return S.hp[k]===undefined?dgOf(k).c:S.hp[k];}
 function tally(){var m=0,p=0,c=0,k;for(k in els){if(els[k]==='mon'&&S.hp[k]===0)m++;if(els[k]==='pie'&&S.tr[k]==='d')p++;if(els[k]==='cof'&&S.ch[k])c++;}return {m:m,p:p,c:c};}
 function known(k){return !!S.seen[k];}
 function empty(k){var t=els[k];return !t||resolved(k);}
 function moves(from){
-  var res={},p=from.split(',').map(Number),sn={},q=[[p[0],p[1],0]];sn[from]=1;
+  var res={},p=from.split(',').map(Number);
   nbrs(p[0],p[1]).forEach(function(x){if(!walls.has(x[2]))res[x[0]+','+x[1]]={r:1};});
-  while(q.length){var s=q.shift();if(s[2]>=3)continue;
-    nbrs(s[0],s[1]).forEach(function(x){var k=x[0]+','+x[1];if(walls.has(x[2])||sn[k])return;sn[k]=1;
-      
-      if(empty(k))q.push([x[0],x[1],s[2]+1]);});}
-  var q2=[from],s2={};s2[from]=1;
-  while(q2.length){var cp=q2.shift().split(',').map(Number);
-    nbrs(cp[0],cp[1]).forEach(function(x){var k=x[0]+','+x[1];if(walls.has(x[2])||s2[k]||!known(k))return;s2[k]=1;(res[k]=res[k]||{}).b=1;if(empty(k))q2.push(k);});}
+  var q=[from],s={};s[from]=1;
+  while(q.length){var cp=q.shift().split(',').map(Number);
+    nbrs(cp[0],cp[1]).forEach(function(x){var k=x[0]+','+x[1];if(walls.has(x[2])||s[k]||!known(k))return;s[k]=1;(res[k]=res[k]||{}).b=1;if(empty(k))q.push(k);});}
   delete res[from];return res;}
 function canPeek(from,k){var p=from.split(','),ok=false;nbrs(+p[0],+p[1]).forEach(function(x){if(x[0]+','+x[1]===k&&!walls.has(x[2]))ok=true;});return ok&&!known(k);}
 function eligible(){var t=tally(),ok=t.c>=3||t.m>=3||(t.c>=2&&t.m>=2);return {ok:ok,msg:'il faut 3 Coffres ouverts, ou 3 Monstres vaincus, ou 2 Coffres et 2 Monstres (actuellement '+t.c+' Coffre(s) et '+t.m+' Monstre(s)).'};}
+function startGame(){var d=where('dep');S.pos=d[0]+','+d[1];S.seen[S.pos]='v';S.ph='map';sel=S.pos;S.mode='full';S.must=0;S.warn='';}
 function sheetBtns(e){
   var h='',m=S.pos!==sel?moves(S.pos)[sel]:null,pk=S.pos!==sel&&canPeek(S.pos,sel),onDg=(els[S.pos]==='mon'||els[S.pos]==='pie')&&!resolved(S.pos);
   if(m){var n=[];if(m.r)n.push('Ramper');else if(m.b)n.push('Reculer');h+='<button data-a="here">Explorateur ici<br><small>'+n.join(' ou ')+'</small></button>';}
@@ -230,18 +241,22 @@ function sheetBtns(e){
   if(e==='sor'&&S.pos===sel){var c=eligible();h+=c.ok?'<button data-a="askexit">Sortir ?</button>':'<p class="hint" style="flex:1 0 100%">Sortie impossible : '+c.msg+'</p>';}
   return h;}
 
+/* ---------- plateau ---------- */
 function board(map){
   var st=status(),bad=map?[]:(st.f||[]),h='<svg viewBox="0 0 '+W+' '+W+'"'+(map?'':' style="touch-action:none"')+' role="img" aria-label="Plan du donjon">',i,k,p;
   for(i=0;i<N;i++){h+='<text class="lab" x="'+(O/2)+'" y="'+(O+i*SZ+SZ/2+9)+'">'+R[i]+'</text><text class="lab" x="'+(O+i*SZ+SZ/2)+'" y="'+(O/2+9)+'">'+(i+1)+'</text>';}
   for(var r=0;r<N;r++)for(var c=0;c<N;c++){k=r+','+c;
-    h+='<rect class="cell'+(map&&S.seen[k]==='v'?' v':map&&S.seen[k]==='g'?' g':'')+(map&&S.must&&k!==S.pos?' dis':'')+'" data-a="cell" data-v="'+k+'" x="'+(O+c*SZ)+'" y="'+(O+r*SZ)+'" width="'+SZ+'" height="'+SZ+'"/>';}
-  for(k in els){p=k.split(',');var cx=O+p[1]*SZ+SZ/2,cy=O+p[0]*SZ+SZ/2;
+    h+='<rect class="cell'+(map&&S.seen[k]?' v':'')+(map&&S.must&&k!==S.pos?' dis':'')+'" data-a="cell" data-v="'+k+'" x="'+(O+c*SZ)+'" y="'+(O+r*SZ)+'" width="'+SZ+'" height="'+SZ+'"/>';}
+  for(k in els){p=k.split(',');var cx=O+p[1]*SZ+SZ/2,cy=O+p[0]*SZ+SZ/2,hz=(els[k]==='mon'||els[k]==='pie');
     h+='<g transform="translate('+cx+','+cy+') scale(1.2)" pointer-events="none">'+sym(els[k])+'</g>';
-    if(map&&resolved(k))h+='<line class="bar'+(S.tr[k]==='f'?' f':'')+'" pointer-events="none" x1="'+(cx-34)+'" y1="'+(cy+34)+'" x2="'+(cx+34)+'" y2="'+(cy-34)+'"/>';
+    if(hz)h+='<text class="idl" pointer-events="none" x="'+cx+'" y="'+(cy+37)+'" text-anchor="middle">'+dgOf(k).id+'</text>';
+    if(map&&resolved(k)&&hz)h+='<line class="bar'+(S.tr[k]==='f'?' f':'')+'" pointer-events="none" x1="'+(cx-34)+'" y1="'+(cy+34)+'" x2="'+(cx+34)+'" y2="'+(cy-34)+'"/>'+(S.tr[k]==='d'?'<text class="okm" pointer-events="none" x="'+(cx+26)+'" y="'+(cy+38)+'">✓</text>':'');
+    else if(map&&resolved(k))h+='<line class="bar" pointer-events="none" x1="'+(cx-34)+'" y1="'+(cy+34)+'" x2="'+(cx+34)+'" y2="'+(cy-34)+'"/>';
     if(map&&els[k]==='mon'&&!resolved(k))h+='<text class="hp" pointer-events="none" x="'+cx+'" y="'+(cy+8)+'" text-anchor="middle">'+hpOf(k)+'</text>';}
   bad.forEach(function(k){var q=k.split(',');h+='<rect class="ring" pointer-events="none" x="'+(O+q[1]*SZ+5)+'" y="'+(O+q[0]*SZ+5)+'" width="'+(SZ-10)+'" height="'+(SZ-10)+'" rx="10"/>';});
   if(map&&S.pos){p=S.pos.split(',');h+='<circle class="me" pointer-events="none" cx="'+(O+p[1]*SZ+18)+'" cy="'+(O+p[0]*SZ+18)+'" r="11"/>';}
-  if(map&&sel){p=sel.split(',');h+='<rect class="sel" pointer-events="none" x="'+(O+p[1]*SZ+3)+'" y="'+(O+p[0]*SZ+3)+'" width="'+(SZ-6)+'" height="'+(SZ-6)+'" rx="8"/>';}
+  var hs=map?sel:bsel;
+  if(hs&&(map||els[hs])){p=hs.split(',');h+='<rect class="sel" pointer-events="none" x="'+(O+p[1]*SZ+3)+'" y="'+(O+p[0]*SZ+3)+'" width="'+(SZ-6)+'" height="'+(SZ-6)+'" rx="8"/>';}
   var full=walls.size>=20,hits='';
   EDGES.forEach(function(e){
     var g=geom(e),has=walls.has(e),ln;
@@ -252,26 +267,41 @@ function board(map){
       :'<rect class="hit" data-a="edge" data-v="'+e+'" x="'+(g.x1-14)+'" y="'+g.y1+'" width="28" height="'+SZ+'"/>';});
   return h+'<rect class="border" x="'+O+'" y="'+O+'" width="'+(N*SZ)+'" height="'+(N*SZ)+'"/>'+hits+'</svg>';}
 
+/* ---------- vues ---------- */
+function btn(m,l){return '<button class="big" data-a="mode" data-v="'+m+'">'+l+'</button>';}
+function vHome(){
+  return '<div style="height:25dvh;min-height:7rem;display:grid;place-items:center;text-align:center"><img class="logo" src="'+LOGO_FILE+'" alt="Donjons croisés" style="max-height:100%;max-width:100%"></div><div class="menu">'
+    +'<a class="big ext" href="'+RULES_URL+'" target="_blank" rel="noopener">Règles de jeu</a>'
+    +btn('build','Création de Donjon')+btn('dice','Test de résolution d’un Danger')+btn('score','Calcul du score')+btn('full','Assistant d’Exploration')+btn('cat','Monstres et Pièges')+'</div>';}
+
 function vBuild(){
-  var st=status(),k,h='<header><h1>Construire mon donjon</h1><div><button class="link" data-a="save">Enregistrer</button><button class="link" data-a="load">Charger</button><button class="link" data-a="gen">'+(arm==='g'?'Remplacer ?':'Proposer un donjon')+'</button><button class="link" data-a="reset">'+(arm==='r'?'Confirmer':'Tout effacer')+'</button></div></header>'+board(0);
+  var st=status(),h='<header><h1>Construire mon donjon</h1><div><button class="link" data-a="save">Enregistrer</button><button class="link" data-a="load">Charger</button><button class="link" data-a="gen">'+(arm==='g'?'Remplacer ?':'Proposer un donjon')+'</button><button class="link" data-a="reset">'+(arm==='r'?'Confirmer':'Tout effacer')+'</button></div></header>'+board(0);
   h+='<p class="hint">'+(tool==='wall'?'Touchez un bord pour poser ou retirer un mur. Les bords grisés sont bloqués : ils isoleraient des cases. Toucher un élément le sélectionne ; le toucher à nouveau le retire.':'Touchez une case pour poser : '+NM[tool]+'. Toucher un élément ou un mur le sélectionne ; le toucher à nouveau le retire. Faites glisser un élément pour le déplacer.')+'</p>';
   var dd=st.f===null?'Double danger : posez le Départ':st.f.length?'Double danger : '+st.f.map(function(k){return NM[els[k]]+' '+coord(k);}).join(', '):'Double danger ✓';
   h+='<div class="chips"><span class="chip '+(st.rem?'':'ok')+'">'+(st.rem?'Éléments : '+st.rem+' à poser':'Éléments ✓')+'</span><span class="chip '+(st.wOk?'ok':'')+'">Murs '+walls.size+'/20'+(walls.size<17?' (17 minimum)':'')+'</span><span class="chip '+(st.f===null?'':st.f.length?'bad':'ok')+'">'+dd+'</span></div><div class="pal">';
   TL.forEach(function(t){var left=Q[t]-count(t);
     h+='<button data-a="tool" data-v="'+t+'" aria-pressed="'+(tool===t)+'"><svg viewBox="-26 -26 52 52">'+sym(t)+'</svg><b>'+(t==='wall'?'Murs':NM[t])+'</b><span>'+(t==='wall'?walls.size+'/20':left?'reste '+left:'✓')+'</span></button>';});
-  return h+'</div><button class="big" data-a="start"'+(st.valid?'':' disabled')+'>'+(S.mode==='build'?'Accompagner l’exploration (facultatif)':'Plan terminé : commencer la partie')+'</button>';}
+  h+='</div>';
+  if(tool==='mon'||tool==='pie'){
+    var onCell=bsel&&els[bsel]===tool,curId=(onCell&&S.dg[bsel])||S.cur[tool];
+    h+='<label class="sec">Type de '+NM[tool]+(onCell?' (case '+coord(bsel)+')':' (prochains placements)')+'<br><select data-ch="cur">'+CAT.filter(function(d){return d.t===tool;}).map(function(d){return '<option value="'+d.id+'"'+(d.id===curId?' selected':'')+'>'+dLabel(d)+'</option>';}).join('')+'</select></label>';}
+  return h+'<button class="big" data-a="start"'+(st.valid?'':' disabled')+'>'+(S.mode==='build'?'Exploration de ce Donjon':'Explorer ce Donjon')+'</button>';}
+
+function vFstart(){
+  var L=lsGet();
+  return '<header><h1>Assistant d’Exploration</h1></header><div class="menu">'+(L.length?'<button class="big" data-a="load">Charger un Donjon pré-enregistré</button>':'')+'<button class="big" data-a="tobuild">Créer un Donjon puis sélectionnez « Explorer ce Donjon »</button></div>';}
 
 function desc(k){var p=k.split(','),r=+p[0],c=+p[1],s=[];
   [['nord','h,'+(r-1)+','+c,r>0],['est','v,'+r+','+c,c<N-1],['sud','h,'+r+','+c,r<N-1],['ouest','v,'+r+','+(c-1),c>0]].forEach(function(x){if(x[2]&&walls.has(x[1]))s.push(x[0]);});
-  var t=els[k],ct=!t?'vide':t==='mon'?(resolved(k)?'Monstre vaincu':'Monstre vivant, Santé '+hpOf(k)):t==='pie'?(S.tr[k]==='d'?'Piège désamorcé':S.tr[k]==='f'?'Piège raté':'Piège actif'):t==='cof'?(S.ch[k]?'Coffre ouvert':'Coffre fermé'):NM[t];
+  var t=els[k],d=(t==='mon'||t==='pie')?dgOf(k):null,
+  ct=!t?'vide':t==='mon'?(resolved(k)?'Monstre vaincu ('+d.id+')':'Monstre vivant '+d.id+', Santé '+hpOf(k)):t==='pie'?(S.tr[k]==='d'?'Piège désamorcé ('+d.id+')':S.tr[k]==='f'?'Piège raté ('+d.id+')':'Piège actif '+d.id+', Difficulté '+d.c):t==='cof'?(S.ch[k]?'Coffre ouvert':'Coffre fermé'):NM[t];
   return '<b>'+coord(k)+'</b> · Murs : '+(s.length?s.join(', '):'aucun')+' · Contenu : '+ct;}
 
 function vMap(){
-  var t=tally(),h='<header><h1>'+(S.ro?'Donjon (lecture seule)':'Mon donjon')+'</h1><div>'+(S.ro?'<button class="link" data-a="toend">Retour au décompte</button>':'<button class="link" data-a="curtain">Rideau</button>'+(S.me?'':'<button class="link" data-a="meexit">J’ai quitté son donjon</button>')+'<button class="link" data-a="askend">Fin de partie</button>')+'</div></header>'+board(1);
+  var t=tally(),h='<header><h1>'+(S.ro?'Donjon (lecture seule)':'Mon donjon')+'</h1><div>'+(S.ro?'<button class="link" data-a="toend">Retour au décompte</button>':'<button class="link" data-a="curtain">Rideau</button><button class="link" data-a="askend">Fin de partie</button>')+'</div></header>'+board(1);
   h+='<p class="hint">Monstres vaincus '+t.m+'/3 · Pièges désamorcés '+t.p+'/3 · Coffres ouverts '+t.c+'/3</p>';
-  if(S.must&&!S.ro)h+='<p class="alert">Danger Connu : test obligatoire dès l’entrée. Utilisez le bouton rouge.</p>';
-  if(S.warn&&!S.ro)h+='<p class="alert">⚠️ Danger Inconnu : '+(S.warn==='mon'?'le Monstre':'le Piège')+' touche l’explorateur. Pénalité : épuiser 2 cartes'+(S.warn==='pie'?' Conservées ou Disponibles':'')+'.</p>';
-  if(S.first&&!S.ro)h+='<div class="sec"><b>'+(S.first==='me'?'Vous avez quitté son donjon : l’adversaire joue un dernier tour.':'L’adversaire est sorti : il vous reste un dernier tour.')+' Terminez ensuite la partie.</b></div>';
+  if(S.must&&!S.ro)h+='<p class="alert">Danger Connu : test obligatoire dès l’entrée. Utilisez le bouton orange.</p>';
+  if(S.warn&&!S.ro)h+='<p class="alert">⚠️ Danger Inconnu ('+dgOf(S.warn).id+') : '+(els[S.warn]==='mon'?'le Monstre':'le Piège')+' touche l’explorateur. Pénalité : '+penTxt(dgOf(S.warn))+'.</p>';
   if(sel){var e=els[sel];h+='<div class="sec"><p>'+desc(sel)+'</p>';
     if(!S.ro){h+='<div class="acts">'+sheetBtns(e);
       if((e==='mon'||e==='pie')&&!resolved(sel)&&S.pos===sel)h+='<button data-a="test"'+(S.must?' class="must"':'')+'>'+(e==='mon'?'Combattre':'Désamorcer')+(S.must?' (obligatoire)':'')+'</button>';
@@ -279,23 +309,32 @@ function vMap(){
       h+='</div>';}
     h+='</div>';}
   else h+='<p class="hint">Touchez une case pour la décrire, déplacer l’explorateur ou lancer un test.</p>';
-  if(modal==='end')h+='<div class="modal"><div><p><b>Passer au décompte ?</b></p><p>La partie sera figée. Vous pourrez encore consulter le donjon, sans le modifier.</p><div class="acts"><button data-a="noend">Annuler</button><button data-a="yesend">Confirmer</button></div></div></div>';
-  if(modal==='exit')h+='<div class="modal"><div><p><b>Conditions de sortie remplies.</b></p><p>L’explorateur sort-il du donjon ? La partie passera alors au décompte.</p><div class="acts"><button data-a="noexit">Non</button><button data-a="yesexit">Oui, il sort</button></div></div></div>';
-  if(modal==='me')h+='<div class="modal"><div><p><b>Avez-vous quitté son donjon ?</b></p><p>Votre adversaire jouera un dernier tour dans votre donjon.</p><div class="acts"><button data-a="nome">Annuler</button><button data-a="yesme">Confirmer</button></div></div></div>';
+  if(modal==='end')h+='<div class="modal"><div><p><b>Terminer la partie ?</b></p><p>À utiliser quand vous êtes sorti en premier du donjon de votre adversaire et qu’il n’a pas réussi à sortir à son dernier tour. Le score de l’adversaire sera affiché.</p><div class="acts"><button data-a="noend">Annuler</button><button data-a="yesend">Terminer la partie</button></div></div></div>';
+  if(modal==='exit')h+='<div class="modal"><div><p><b>Conditions de sortie remplies.</b></p><p>Confirmer la sortie de l’explorateur ?</p><div class="acts col"><button data-a="noexit">Ne pas sortir</button><button data-a="yesexit1">Sortir (votre adversaire sort en 1er)</button><button data-a="yesexit2">Sortir (votre adversaire sort en 2e)</button></div></div></div>';
   return h;}
 
+function diceRow(){var h='<div class="nums">';for(var i=0;i<=6;i++)h+='<button data-a="nd" data-v="'+i+'" aria-pressed="'+(nd===i)+'"'+(throws.length?' disabled':'')+'>'+i+'</button>';return h+'</div>';}
+function thHtml(){var h='';
+  for(var i=throws.length-1;i>=0;i--){var x=throws[i],cur=i===throws.length-1;
+    if(!cur&&i===throws.length-2)h+='<div class="sep">Résultat remplacé</div>';
+    h+='<div class="th'+(cur?'':' old')+'"><b>Lancer '+(i+1)+(i?' · relance':'')+(cur?'':' · remplacé')+'</b><div class="dice">'+(x.v.length?x.v.map(function(v){return '<i>'+v+'</i>';}).join(''):'<i>–</i>')+'</div><strong>= '+x.t+'</strong></div>';}
+  return h;}
+function verdict(tg,d,isMon){var L=throws[throws.length-1],ok=L.t>=tg;
+  return '<p class="verdict" style="color:var(--'+(ok?'good':'bad')+')">'+(ok?'Réussite':'Échec')+'</p>'+(ok?'':'<p class="alert">Pénalité à appliquer : '+penTxt(d)+'.'+(isMon?' Santé restante du Monstre : '+(tg-L.t)+'.':'')+'</p>');}
 function vTest(){
-  var e=els[tk],tg=e==='mon'?hpOf(tk):5,h='<header><h1>'+(e==='mon'?'Combat : Monstre, Santé ':'Désamorçage : Piège, Difficulté ')+tg+'</h1></header><div class="nums">';
-  for(var i=0;i<=6;i++)h+='<button data-a="nd" data-v="'+i+'" aria-pressed="'+(nd===i)+'">'+i+'</button>';
-  h+='</div><button class="big" data-a="roll">Lancer</button>';
-  throws.forEach(function(x,i){var last=i===throws.length-1;
-    h+=(i?'<div class="sep">Nouveau lancer</div>':'')+'<div class="th'+(last?'':' old')+'"><b>Lancer '+(i+1)+(i?' · relance':'')+(last?'':' · annulé')+'</b><div class="dice">'+(x.v.length?x.v.map(function(v){return '<i>'+v+'</i>';}).join(''):'<i>–</i>')+'</div><strong>= '+x.t+'</strong></div>';});
-  if(throws.length){var L=throws[throws.length-1],ok=L.t>=tg;
-    h+='<p class="verdict" style="color:var(--'+(ok?'good':'bad')+')">'+(ok?'Réussite':'Échec')+'</p>'+(ok?'':'<p class="alert">Pénalité à appliquer : épuiser 2 cartes'+(e==='pie'?' Conservées ou Disponibles':'')+'.'+(e==='mon'?' Santé restante du Monstre : '+(tg-L.t)+'.':'')+'</p>')+'<button class="big" data-a="apply">Appliquer ce résultat</button>';}
-  return h+'<button class="link" data-a="canceltest">Annuler le test</button>';}
-
+  var e=els[tk],d=dgOf(tk),tg=e==='mon'?hpOf(tk):d.c,two=throws.length>=2,
+  h='<header><h1>'+(e==='mon'?'Combat : Monstre '+d.id+', Santé ':'Désamorçage : Piège '+d.id+', Difficulté ')+tg+'</h1></header>'+diceRow()+'<button class="big" data-a="roll"'+(two?' disabled':'')+'>Lancer</button>'+thHtml();
+  if(throws.length)h+=verdict(tg,d,e==='mon')+'<button class="big" data-a="apply">Appliquer ce résultat</button>';
+  return h+'<button class="link" data-a="canceltest"'+(two?' disabled':'')+'>Annuler le test</button>';}
+function vDice(){
+  var d=cget(S.dsel)||CAT0[0],tg=S.tg,two=throws.length>=2,dis=two?' disabled':'',
+  h='<header><h1>Test de résolution d’un Danger</h1></header><label class="sec">Danger<br><select data-ch="tsel"'+dis+'>'+CAT.map(function(x){return '<option value="'+x.id+'"'+(x.id===d.id?' selected':'')+'>'+dLabel(x)+'</option>';}).join('')+'</select></label>'
+  +'<div class="seg"><button data-a="tgm"'+dis+'>−</button><b style="flex:2;display:grid;place-items:center;font-size:1.2rem">'+(d.t==='mon'?'Santé ':'Difficulté ')+tg+'</b><button data-a="tgp"'+dis+'>+</button></div>'+diceRow()+'<button class="big" data-a="roll"'+dis+'>Lancer</button>'+thHtml();
+  if(throws.length)h+=verdict(tg,d,d.t==='mon');
+  return h;}
 function vCurtain(){return '<div class="curtain"><h1>Téléphone verrouillé</h1><p class="hint">Assurez-vous que personne ne regarde l’écran.</p><button id="hold">Maintenir 2 secondes pour revenir au Plan</button></div>';}
 
+/* ---------- score ---------- */
 function combos(a,k){var o=[];(function f(i,c){if(c.length===k){o.push(c.slice());return;}for(var j=i;j<a.length;j++){c.push(a[j]);f(j+1,c);c.pop();}})(0,[]);return o;}
 function sOf(x){return x.slice(-1);}function rOf(x){return x.slice(0,-1);}
 function tag(x){return '<span class="'+((sOf(x)==='♥'||sOf(x)==='♦')?'r':'')+'">'+x+'</span>';}
@@ -315,15 +354,19 @@ function best(){
   for(var k=0;k<=Math.min(4,n);k++)combos(S.coll,k).filter(function(c){return !must||c.indexOf(must)>-1;}).forEach(function(c){var v=score(c).sum+n-c.length;if(v>=top){top=v;set=c;}});
   return set;}
 function seg(k,o,v){return '<div class="seg">'+o.map(function(x){return '<button data-a="'+k+'" data-v="'+x[0]+'" aria-pressed="'+(v===x[0])+'">'+x[1]+'</button>';}).join('')+'</div>';}
-
 function vEnd(){
-  var a=acc(),h=''+(S.mode==='score'?'<header><h1>Calcul du score</h1></header>':'<header><h1>Décompte de l’adversaire</h1><div><button class="link" data-a="view">Voir le donjon</button><button class="link" data-a="askres">Reprendre</button></div></header>')+'<h2>'+(S.mode==='score'?'Vos Trésors':'Trésors de l’adversaire')+' <small>'+S.coll.length+'/6</small></h2><div class="cards">';
+  var a=acc(),sc=S.mode==='score',h=(sc?'<header><h1>Calcul du score</h1></header>':'<header><h1>Décompte de l’adversaire</h1><div><button class="link" data-a="view">Voir le donjon</button><button class="link" data-a="askres">Reprendre</button></div></header>')+'<h2>'+(sc?'Vos Trésors':'Trésors de l’adversaire')+' <small>'+S.coll.length+'/6</small></h2><div class="cards">';
   SU.forEach(function(s){RK.forEach(function(r){var id=r+s,on=S.coll.indexOf(id)>-1;
     h+='<button data-a="card" data-v="'+id+'" aria-pressed="'+on+'"'+((!on&&S.coll.length>=6)?' disabled':'')+'>'+tag(id)+'</button>';});});
   h+='</div>';
   if(S.coll.indexOf('4♦')>-1)h+='<h2>Le 4♦ a-t-il été révélé et utilisé ?</h2>'+seg('act',[[0,'Non'],[1,'Oui']],S.act);
-  h+='<h2>'+(S.mode==='score'?'Sortie':'Sortie de l’adversaire')+'</h2>'+seg('ex',[[0,'Non sortie'],[1,'1re'],[2,'2e']],S.ex);
-  h+=(S.mode==='score'?'<h2>Monstres vaincus</h2>'+seg('mman',[[0,'0'],[1,'1'],[2,'2'],[3,'3']],S.man.mon)+'<h2>Pièges désamorcés</h2>'+seg('pman',[[0,'0'],[1,'1'],[2,'2'],[3,'3']],S.man.pie)+'<h2>Les 36 cases sont Connues</h2>'+seg('kman',[[0,'Non'],[1,'Oui']],S.man.known):'<p class="hint">Relevé automatique : Monstres vaincus '+a.mon+', Pièges désamorcés '+a.pie+', Coffres ouverts '+tally().c+', cases Connues '+Object.keys(S.seen).length+'/36.</p>')+'<button class="big" data-a="calc">Calculer</button>';
+  h+='<h2>'+(sc?'Sortie':'Sortie de l’adversaire')+'</h2>'+seg('ex',[[0,'Non sortie'],[1,'1re'],[2,'2e']],S.ex);
+  if(sc){
+    h+='<h2>Monstres vaincus</h2>'+seg('mman',[[0,'0'],[1,'1'],[2,'2'],[3,'3']],S.man.mon);
+    if(S.coll.indexOf('3♣')>-1)h+='<h2>Pièges désamorcés</h2>'+seg('pman',[[0,'0'],[1,'1'],[2,'2'],[3,'3']],S.man.pie);
+    if(S.coll.indexOf('2♥')>-1)h+='<h2>Les 36 cases sont Connues ?</h2>'+seg('kman',[[0,'Non'],[1,'Oui']],S.man.known);
+  }else h+='<p class="hint">Relevé automatique : Monstres vaincus '+a.mon+', Pièges désamorcés '+a.pie+', Coffres ouverts '+tally().c+', cases Connues '+Object.keys(S.seen).length+'/36.</p>';
+  h+='<button class="big" data-a="calc">Calculer</button>';
   if(S.calc){var set=best(),R2=score(set),non=S.coll.length-set.length,mp=[0,0,2,6][a.mon],ep=S.ex===1?4:S.ex===2?2:0;
     h+='<h2>Trésors retenus : '+set.map(tag).join(' ')+'</h2><ul>';
     R2.lines.forEach(function(l){h+='<li class="'+(l.p?'':'z')+'"><span>'+l.l+'</span><b>'+l.p+'</b></li>';});
@@ -331,28 +374,27 @@ function vEnd(){
   if(modal==='res')h+='<div class="modal"><div><p><b>Reprendre la partie ?</b></p><p>Le décompte saisi sera effacé.</p><div class="acts"><button data-a="nores">Annuler</button><button data-a="yesres">Reprendre</button></div></div></div>';
   return h;}
 
-var LOGO='titre.png',msg='';
+/* ---------- catalogue : vues ---------- */
+function vCat(){
+  var h='<header><h1>Monstres et Pièges</h1></header>';
+  ['mon','pie'].forEach(function(t){h+='<h2>'+(t==='mon'?'Monstres':'Pièges')+'</h2><ul>';
+    CAT.filter(function(d){return d.t===t;}).forEach(function(d){h+='<li><span>'+dLabel(d)+(d.ro?' 🔒':'')+'</span><button class="link" data-a="cedit" data-v="'+d.id+'">'+(d.ro?'Consulter':'Modifier')+'</button></li>';});
+    h+='</ul><button class="big" data-a="cnew" data-v="'+t+'">Nouveau '+(t==='mon'?'Monstre':'Piège')+'</button>';});
+  return h;}
+function vCatEd(){
+  var e=S.ed,ro=e.ro,dis=ro?' disabled':'',i,
+  taken=CAT.filter(function(d){return d.t===e.t&&d.id!==e.id;}).map(function(d){return d.c;}),opts='',pc='';
+  for(i=1;i<=20;i++)if(taken.indexOf(i)<0)opts+='<option value="'+i+'"'+(i===e.c?' selected':'')+'>'+i+'</option>';
+  for(i=1;i<=6;i++)pc+='<option value="'+i+'"'+(i===e.p?' selected':'')+'>'+i+'</option>';
+  return '<header><h1>'+(e.id?(ro?'Consulter ':'Modifier ')+e.id:'Nouveau '+(e.t==='mon'?'Monstre':'Piège'))+'</h1></header><div class="sec"><p>Type : <b>'+(e.t==='mon'?'Monstre':'Piège')+'</b></p>'
+  +'<p><label>'+(e.t==='mon'?'Santé':'Difficulté')+' <select data-ch="edc"'+dis+'>'+opts+'</select></label></p>'
+  +'<p><label>Nb de cartes de pénalité <select data-ch="edp"'+dis+'>'+pc+'</select></label></p>'
+  +'<p>Cartes à épuiser en priorité</p><div class="seg">'+['con','dis','val','dam'].map(function(x){return '<button data-a="edpr" data-v="'+x+'" aria-pressed="'+(e.pr.indexOf(x)>-1)+'"'+dis+'>'+PRN[x]+'</button>';}).join('')+'</div></div>'
+  +'<div class="acts">'+(ro?'':'<button data-a="csave">Enregistrer</button>'+(e.id?'<button data-a="cdel">Supprimer</button>':''))+'<button data-a="cback">'+(ro?'Retour':'Annuler')+'</button></div>';}
+
+/* ---------- stockage et fenêtres ---------- */
 function lsGet(){try{return JSON.parse(localStorage.getItem('dc-saved')||'[]');}catch(x){return [];}}
 function lsSet(L){try{localStorage.setItem('dc-saved',JSON.stringify(L));}catch(x){}}
-function resetGame(){S.pos=null;S.seen={};S.hp={};S.tr={};S.ch={};S.ex=0;S.coll=[];S.act=0;S.ro=0;S.calc=0;S.me=0;S.first=0;S.must=0;S.warn=0;S.man={mon:0,pie:0,known:0};}
-function resumeGame(){S.ph=((S.back==='map'&&!S.ro)||S.back==='test')?'curtain':S.back;S.back='';}
-function vHome(){
-  var h='<div style="height:25dvh;min-height:7rem;display:grid;place-items:center;text-align:center">'+(LOGO?'<img src="'+LOGO+'" alt="Donjons croisés" style="max-height:100%;max-width:100%">':'<h1 style="font-size:1.8rem;color:var(--ink)">Donjons croisés</h1>')+'</div><div class="menu">';
-  if(S.mode&&S.back)h+='<button class="big" data-a="resume">Reprendre ma partie</button>';
-  return h+'<a class="big" href="https://ramiro1000fuegos.github.io/projet52cartes/jeux/lairs.html" target="_blank" rel="noopener">Règles du jeu</a>'+
-    '<button class="big" data-a="mode" data-v="build">Assistant de création de donjon<small>Construire, enregistrer, charger ; exploration en option</small></button>'+
-    '<button class="big" data-a="mode" data-v="dice">Assistant de test de résolution<small>Lancer les dés sans conversion</small></button>'+
-    '<button class="big" data-a="mode" data-v="score">Assistant de calcul du score<small>À partir de vos Trésors et de vos exploits</small></button>'+
-    '<button class="big" data-a="mode" data-v="full">Assistant complet<small>Création, exploration guidée et score</small></button></div>';}
-function vDice(){
-  var tg=S.tg||6,h='<header><h1>Test de résolution</h1></header><p class="hint">Cible : Santé du Monstre ou Difficulté du Piège.</p><div class="seg"><button data-a="tgm">−</button><b style="flex:2;display:grid;place-items:center;font-size:1.3rem">Cible '+tg+'</b><button data-a="tgp">+</button></div><div class="nums">';
-  for(var i=0;i<=6;i++)h+='<button data-a="nd" data-v="'+i+'" aria-pressed="'+(nd===i)+'">'+i+'</button>';
-  h+='</div><button class="big" data-a="roll">Lancer</button>';
-  throws.forEach(function(x,i){var last=i===throws.length-1;
-    h+=(i?'<div class="sep">Nouveau lancer</div>':'')+'<div class="th'+(last?'':' old')+'"><b>Lancer '+(i+1)+(i?' · relance':'')+(last?'':' · annulé')+'</b><div class="dice">'+(x.v.length?x.v.map(function(v){return '<i>'+v+'</i>';}).join(''):'<i>–</i>')+'</div><strong>= '+x.t+'</strong></div>';});
-  if(throws.length){var L=throws[throws.length-1],ok=L.t>=tg;
-    h+='<p class="verdict" style="color:var(--'+(ok?'good':'bad')+')">'+(ok?'Réussite':'Échec')+'</p>'+(ok?'':'<p class="alert">Pénalité à appliquer : épuiser 2 cartes (Conservées ou Disponibles pour un Piège). Si c’est un Monstre : Santé restante '+(tg-L.t)+'.</p>');}
-  return h;}
 function gm(){
   if(modal==='msg')return '<div class="modal"><div><p>'+msg+'</p><div class="acts"><button data-a="okmsg">OK</button></div></div></div>';
   if(modal==='load'){var L=lsGet(),h='<div class="modal"><div><p><b>Donjons enregistrés</b></p>';
@@ -360,64 +402,65 @@ function gm(){
     L.forEach(function(x,i){h+='<div class="acts" style="margin-bottom:.4rem"><button data-a="ld" data-v="'+i+'">'+x.n+'</button><button data-a="rm" data-v="'+i+'" style="flex:0 1 6rem">Supprimer</button></div>';});
     return h+'<div class="acts"><button data-a="okmsg">Fermer</button></div></div></div>';}
   return '';}
-function foot(){return '<div style="align-self:center"><button class="link" data-a="home">Accueil</button><button class="link" data-a="asknew">Nouvelle partie</button></div>'+(modal==='new'?'<div class="modal"><div><p><b>Recommencer à zéro ?</b></p><p>Le Plan et la partie en cours seront effacés.</p><div class="acts"><button data-a="nonew">Annuler</button><button data-a="yesnew">Tout effacer</button></div></div></div>':'');}
+function foot(){return '<button class="link" data-a="askhome" style="align-self:center">Accueil</button>'+(modal==='home'?'<div class="modal"><div><p><b>Abandonner le module ?</b></p><p>Vos données non enregistrées seront perdues.</p><div class="acts col"><button data-a="nohome">Rester dans ce module</button><button data-a="yeshome">Tout effacer et revenir à l’Accueil</button></div></div></div>':'');}
 function render(){
   S.walls=Array.from(walls);S.els=els;try{localStorage.setItem('dc-app',JSON.stringify(S));}catch(x){}
-  app.innerHTML=(S.ph==='home'?vHome():S.ph==='build'?vBuild():S.ph==='map'?vMap():S.ph==='test'?vTest():S.ph==='curtain'?vCurtain():S.ph==='dice'?vDice():vEnd())+(S.ph==='home'?'':foot())+gm();
+  var v=S.ph==='home'?vHome():S.ph==='build'?vBuild():S.ph==='fstart'?vFstart():S.ph==='map'?vMap():S.ph==='test'?vTest():S.ph==='curtain'?vCurtain():S.ph==='dice'?vDice():S.ph==='cat'?vCat():S.ph==='catedit'?vCatEd():vEnd();
+  app.innerHTML=v+(S.ph==='home'?'':foot())+gm();
   var b=document.getElementById('hold');
   if(b){var go=function(){clearTimeout(tm);};
     b.onpointerdown=function(){tm=setTimeout(function(){S.ph='map';sel=null;render();},1800);};
-    b.onpointerup=go;b.onpointerleave=go;b.onpointercancel=go;}}
+    b.onpointerup=go;b.onpointerleave=go;b.onpointercancel=go;}
+  var lg=app.querySelector('.logo');
+  if(lg){var fb=function(){lg.parentNode.innerHTML='<h1 style="font-size:1.8rem;color:var(--ink)">Donjons croisés</h1>';};
+    if(lg.complete&&!lg.naturalWidth)fb();else lg.addEventListener('error',fb);}}
 
+/* ---------- événements ---------- */
 app.addEventListener('click',function(ev){
   if(moved){moved=false;return;}
   var t=ev.target.closest('[data-a]');if(!t)return;
-  var a=t.dataset.a,v=t.dataset.v,k;
-  if(a==='tool')tool=v;
-  else if(a==='edge'){if(tool!=='wall')tool='wall';else if(walls.has(v))walls.delete(v);else if(walls.size<20&&!forbidden(v))walls.add(v);}
+  var a=t.dataset.a,v=t.dataset.v;
+  if(a==='tool'){tool=v;bsel=null;}
+  else if(a==='edge'){if(tool!=='wall'){tool='wall';bsel=null;}else if(walls.has(v))walls.delete(v);else if(walls.size<20&&!forbidden(v))walls.add(v);}
   else if(a==='cell'){
-    if(S.ph==='build'){if(els[v]){if(els[v]===tool)delete els[v];else tool=els[v];}else if(tool!=='wall'&&count(tool)<Q[tool])els[v]=tool;}
+    if(S.ph==='build'){
+      if(els[v]){if(bsel===v){delete els[v];delete S.dg[v];bsel=null;}else{tool=els[v];bsel=v;}}
+      else if(tool!=='wall'&&count(tool)<Q[tool]){els[v]=tool;if(tool==='mon'||tool==='pie')S.dg[v]=S.cur[tool];bsel=null;}}
     else if(S.ph==='map'){if(!S.must||v===S.pos)sel=v;}}
-  else if(a==='gen'){var has=walls.size||Object.keys(els).length;if(has&&arm!=='g'){arm='g';setTimeout(function(){arm='';render();},3000);}else{arm='';propose();tool='wall';}}
-  else if(a==='reset'){if(arm==='r'){arm='';walls=new Set();S.els=els={};}else{arm='r';setTimeout(function(){arm='';render();},3000);}}
-  else if(a==='start'){var d=where('dep');S.pos=d[0]+','+d[1];S.seen[S.pos]='v';S.ph='map';sel=S.pos;S.mode='full';S.must=0;S.warn=0;}
-  else if(a==='here'){var kn=!!S.seen[sel],e0=els[sel],dg0=(e0==='mon'||e0==='pie')&&!resolved(sel);S.pos=sel;S.seen[sel]='v';S.must=(kn&&dg0)?1:0;S.warn=(!kn&&dg0)?e0:0;}
+  else if(a==='gen'){var has=walls.size||Object.keys(els).length;if(has&&arm!=='g'){arm='g';setTimeout(function(){arm='';render();},3000);}else{arm='';propose();assignDg();tool='wall';bsel=null;}}
+  else if(a==='reset'){if(arm==='r'){arm='';walls=new Set();S.els=els={};S.dg={};bsel=null;}else{arm='r';setTimeout(function(){arm='';render();},3000);}}
+  else if(a==='start')startGame();
+  else if(a==='tobuild'){S.ph='build';}
+  else if(a==='here'){var kn=!!S.seen[sel],e0=els[sel],dg0=(e0==='mon'||e0==='pie')&&!resolved(sel);S.pos=sel;S.seen[sel]='v';S.must=(kn&&dg0)?1:0;S.warn=(!kn&&dg0)?sel:'';}
   else if(a==='peek'){if(S.seen[sel]!=='v')S.seen[sel]='g';}
+  else if(a==='peekenter'){var e1=els[sel],d1=(e1==='mon'||e1==='pie')&&!resolved(sel);S.pos=sel;S.seen[sel]='v';S.must=d1?1:0;S.warn='';}
   else if(a==='chest')S.ch[sel]=S.ch[sel]?0:1;
   else if(a==='test'){tk=sel;throws=[];S.ph='test';}
-  else if(a==='nd')nd=+v;
-  else if(a==='roll'){var vs=[];for(var i=0;i<nd;i++){var b=new Uint8Array(1);do{crypto.getRandomValues(b);}while(b[0]>=252);vs.push(FACES[b[0]%6]);}
-    throws.push({v:vs,t:vs.reduce(function(x,y){return x+y;},0)});}
+  else if(a==='nd'){if(!throws.length)nd=+v;}
+  else if(a==='roll'){if(throws.length<2){var vs=[];for(var i=0;i<nd;i++){var b=new Uint8Array(1);do{crypto.getRandomValues(b);}while(b[0]>=252);vs.push(FACES[b[0]%6]);}
+    throws.push({v:vs,t:vs.reduce(function(x,y){return x+y;},0)});}}
   else if(a==='apply'){var L=throws[throws.length-1],e=els[tk];
-    if(e==='mon')S.hp[tk]=L.t>=hpOf(tk)?0:hpOf(tk)-L.t;else S.tr[tk]=L.t>=5?'d':'f';S.must=0;S.warn=0;
-    S.ph='curtain';tk=null;throws=[];}
+    if(e==='mon')S.hp[tk]=L.t>=hpOf(tk)?0:hpOf(tk)-L.t;else S.tr[tk]=L.t>=dgOf(tk).c?'d':'f';
+    S.ph='curtain';tk=null;throws=[];S.must=0;S.warn='';}
   else if(a==='canceltest'){S.ph='curtain';tk=null;throws=[];}
   else if(a==='curtain')S.ph='curtain';
-  else if(a==='asknew')modal='new';
-  else if(a==='nonew')modal='';
-  else if(a==='yesnew'){S={ph:'home',mode:'',back:'',must:0,warn:0,tg:6,man:{mon:0,pie:0,known:0},walls:[],els:{},pos:null,seen:{},hp:{},tr:{},ch:{},ex:0,coll:[],act:0,ro:0,calc:0,me:0,first:0};walls=new Set();els=S.els;tool='wall';sel=null;modal='';tk=null;throws=[];arm='';}
-  else if(a==='home'){if(S.ph!=='home'){S.back=S.ph;S.ph='home';}}
-  else if(a==='resume')resumeGame();
-  else if(a==='mode'){var busy=S.mode==='full'&&S.back&&S.back!=='build';
-    if(busy&&v==='full')resumeGame();
-    else if(busy){modal='msg';msg='Une partie complète est en cours. Reprenez-la, ou choisissez « Nouvelle partie » pour tout effacer.';}
-    else{if(v!=='dice')resetGame();S.mode=v;S.back='';throws=[];S.ph=v==='dice'?'dice':v==='score'?'end':'build';}}
+  else if(a==='askhome')modal='home';
+  else if(a==='nohome')modal='';
+  else if(a==='yeshome'){S=fresh();walls=new Set();els=S.els;tool='wall';sel=null;bsel=null;modal='';tk=null;throws=[];arm='';nd=2;}
+  else if(a==='mode'){S=fresh();walls=new Set();els=S.els;tool='wall';sel=null;bsel=null;modal='';tk=null;throws=[];arm='';nd=2;S.mode=v;S.ph=v==='dice'?'dice':v==='score'?'end':v==='full'?'fstart':v==='cat'?'cat':'build';}
   else if(a==='okmsg')modal='';
-  else if(a==='save'){if(!status().valid){modal='msg';msg='Seul un donjon valide peut être enregistré.';}else{var Ls=lsGet();Ls.push({n:'Donjon '+(Ls.length+1),w:Array.from(walls),e:JSON.parse(JSON.stringify(els))});lsSet(Ls);modal='msg';msg='Donjon enregistré : « Donjon '+Ls.length+' ».';}}
+  else if(a==='save'){if(!status().valid){modal='msg';msg='Seul un donjon valide peut être enregistré.';}else{var Ls=lsGet();Ls.push({n:'Donjon '+(Ls.length+1),w:Array.from(walls),e:JSON.parse(JSON.stringify(els)),g:JSON.parse(JSON.stringify(S.dg))});lsSet(Ls);modal='msg';msg='Donjon enregistré : « Donjon '+Ls.length+' ».';}}
   else if(a==='load')modal='load';
-  else if(a==='ld'){var Ll=lsGet(),it=Ll[+v];if(it){walls=new Set(it.w);S.els=els=it.e;tool='wall';modal='';}}
+  else if(a==='ld'){var Ll=lsGet(),it=Ll[+v];if(it){walls=new Set(it.w);S.els=els=it.e;S.dg=it.g||{};tool='wall';bsel=null;modal='';if(S.ph==='fstart'){if(status().valid)startGame();else S.ph='build';}}}
   else if(a==='rm'){var Lr=lsGet();Lr.splice(+v,1);lsSet(Lr);}
-  else if(a==='tgm')S.tg=Math.max(1,(S.tg||6)-1);
-  else if(a==='tgp')S.tg=Math.min(30,(S.tg||6)+1);
+  else if(a==='tgm')S.tg=Math.max(1,S.tg-1);
+  else if(a==='tgp')S.tg=Math.min(30,S.tg+1);
   else if(a==='mman'){S.man.mon=+v;S.calc=0;}
   else if(a==='pman'){S.man.pie=+v;S.calc=0;}
   else if(a==='kman'){S.man.known=+v;S.calc=0;}
-  else if(a==='peekenter'){var e1=els[sel],d1=(e1==='mon'||e1==='pie')&&!resolved(sel);S.pos=sel;S.seen[sel]='v';S.must=d1?1:0;S.warn=0;}
   else if(a==='askexit')modal='exit';
-  else if(a==='noexit'||a==='nome')modal='';
-  else if(a==='yesexit'){S.ex=S.me?2:1;if(!S.first)S.first='opp';modal='';S.ro=1;S.ph='end';}
-  else if(a==='meexit')modal='me';
-  else if(a==='yesme'){S.me=1;if(!S.first)S.first='me';modal=S.ex?'end':'';}
+  else if(a==='noexit')modal='';
+  else if(a==='yesexit1'||a==='yesexit2'){S.ex=a==='yesexit1'?1:2;modal='';S.ro=1;S.ph='end';}
   else if(a==='askend')modal='end';
   else if(a==='noend')modal='';
   else if(a==='yesend'){modal='';S.ro=1;S.ph='end';}
@@ -430,9 +473,29 @@ app.addEventListener('click',function(ev){
   else if(a==='act'){S.act=+v;S.calc=0;}
   else if(a==='ex'){S.ex=+v;S.calc=0;}
   else if(a==='calc')S.calc=1;
+  else if(a==='cnew'){var tk2=CAT.filter(function(d){return d.t===v;}).map(function(d){return d.c;}),c1=1;while(tk2.indexOf(c1)>-1)c1++;S.ed={id:null,t:v,c:c1,p:2,pr:[],ro:0};S.ph='catedit';}
+  else if(a==='cedit'){var d2=cget(v);S.ed={id:d2.id,t:d2.t,c:d2.c,p:d2.p,pr:d2.pr.slice(),ro:d2.ro?1:0};S.ph='catedit';}
+  else if(a==='edpr'){var i3=S.ed.pr.indexOf(v);if(i3>-1)S.ed.pr.splice(i3,1);else S.ed.pr.push(v);}
+  else if(a==='csave'){var ed=S.ed,nid=(ed.t==='mon'?'M':'P')+ed.c;
+    if(ed.id){var d3=cget(ed.id);d3.c=ed.c;d3.p=ed.p;d3.pr=ed.pr.slice();
+      if(nid!==ed.id){for(var k3 in S.dg)if(S.dg[k3]===ed.id)S.dg[k3]=nid;if(S.cur[ed.t]===ed.id)S.cur[ed.t]=nid;d3.id=nid;}}
+    else CAT.push({id:nid,t:ed.t,c:ed.c,p:ed.p,pr:ed.pr.slice()});
+    saveCat();S.ed=null;S.ph='cat';}
+  else if(a==='cdel'){var did=S.ed.id,ty=S.ed.t;CAT=CAT.filter(function(d){return d.id!==did;});
+    for(var k4 in S.dg)if(S.dg[k4]===did)delete S.dg[k4];if(S.cur[ty]===did)S.cur[ty]=ty==='mon'?'M6':'P5';
+    saveCat();S.ed=null;S.ph='cat';}
+  else if(a==='cback'){S.ed=null;S.ph='cat';}
+  render();});
+app.addEventListener('change',function(ev){
+  var t=ev.target.closest('[data-ch]');if(!t)return;
+  var c=t.dataset.ch,v=t.value;
+  if(c==='edc')S.ed.c=+v;
+  else if(c==='edp')S.ed.p=+v;
+  else if(c==='cur'){S.cur[tool]=v;if(bsel&&els[bsel]===tool)S.dg[bsel]=v;}
+  else if(c==='tsel'){S.dsel=v;S.tg=cget(v).c;}
   render();});
 
-var dg=null,moved=false;
+/* ---------- glisser-déposer ---------- */
 app.addEventListener('pointerdown',function(ev){
   if(S.ph!=='build')return;
   var c=ev.target.closest('[data-a="cell"]');if(!c||!els[c.dataset.v])return;
@@ -449,11 +512,15 @@ document.addEventListener('pointerup',function(ev){
   var b=sv.getBoundingClientRect(),sc=W/b.width,c=Math.floor(((ev.clientX-b.left)*sc-O)/SZ),r=Math.floor(((ev.clientY-b.top)*sc-O)/SZ);
   if(r<0||c<0||r>=N||c>=N)return;
   var t=r+','+c;if(t===d.k)return;
-  var a=els[d.k];if(els[t])els[d.k]=els[t];else delete els[d.k];els[t]=a;render();});
+  var a=els[d.k],g1=S.dg[d.k],g2=S.dg[t];
+  if(els[t]){els[d.k]=els[t];if(g2)S.dg[d.k]=g2;else delete S.dg[d.k];}else{delete els[d.k];delete S.dg[d.k];}
+  els[t]=a;if(g1)S.dg[t]=g1;else delete S.dg[t];
+  bsel=t;render();});
 document.addEventListener('pointercancel',function(){if(dg&&dg.el)dg.el.remove();dg=null;});
+
 try{var d0=JSON.parse(localStorage.getItem('dc-app')||'null');
-  if(d0){S=Object.assign(S,d0);walls=new Set(S.walls||[]);els=S.els||{};
-    if(S.ph==='map'&&!S.ro||S.ph==='test')S.ph='curtain';if(S.ph==='map'&&S.ro)S.ph='end';}}catch(x){}
+  if(d0){S=Object.assign(fresh(),d0);walls=new Set(S.walls||[]);els=S.els||{};
+    if(S.ph==='map'&&!S.ro||S.ph==='test')S.ph='curtain';if(S.ph==='map'&&S.ro)S.ph='end';if(S.ph==='catedit'&&!S.ed)S.ph='cat';}}catch(x){}
 render();
 })();
 </script>
